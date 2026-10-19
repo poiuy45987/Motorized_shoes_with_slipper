@@ -47,7 +47,13 @@ DataLogger::DataLogger(const std::string& path) : file_(path, std::ios::out | st
             // Appended 2026-10-02: slip node state per foot (0 idle, 1 armed,
             // 2 trigger seen, 3 slipping), scheduled slip number (0 = none)
             // and the schedule's trial clock (s, -1 = not started).
-            << "slip_left_state,slip_right_state,sched_slip,sched_trial_time_s"
+            << "slip_left_state,slip_right_state,sched_slip,sched_trial_time_s,"
+            // Appended 2026-10-19: BNO085 rotation vector (unit quaternion,
+            // real + i/j/k, orientation relative to gravity and magnetic north),
+            // 100 Hz, sample-and-hold. Already streamed and parsed; only the
+            // logging is new.
+            << "imu_left_qr,imu_left_qi,imu_left_qj,imu_left_qk,"
+            << "imu_right_qr,imu_right_qi,imu_right_qj,imu_right_qk"
           << '\n';
 
     file_ << std::fixed << std::setprecision(6);
@@ -192,7 +198,9 @@ void DataLogger::write_row(const SystemSnapshot& s) {
           << s.imu_left.mx << ',' << s.imu_left.my << ',' << s.imu_left.mz << ','
           << s.imu_right.mx << ',' << s.imu_right.my << ',' << s.imu_right.mz << ','
           << static_cast<int>(s.slip_left_state) << ',' << static_cast<int>(s.slip_right_state) << ','
-          << s.sched_slip << ',' << s.sched_trial_time_s
+          << s.sched_slip << ',' << s.sched_trial_time_s << ','
+          << s.imu_left.rv_r << ',' << s.imu_left.rv_i << ',' << s.imu_left.rv_j << ',' << s.imu_left.rv_k << ','
+          << s.imu_right.rv_r << ',' << s.imu_right.rv_i << ',' << s.imu_right.rv_j << ',' << s.imu_right.rv_k
           << '\n';
 }
 

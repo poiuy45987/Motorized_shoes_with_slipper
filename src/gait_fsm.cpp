@@ -67,6 +67,7 @@ void GaitEventFSM::set_stance_events(bool enabled, const StanceEventParams& para
     stance_events_ = enabled;
     stance_ev_ = params;
     ff_min_samples_ = ms_to_samples(params.ff_min_ms, fs_);
+    ff_fast_min_samples_ = ms_to_samples(params.ff_fast_min_ms, fs_);
     ho_min_samples_ = ms_to_samples(params.ho_min_ms, fs_);
     ho_max_samples_ = ms_to_samples(params.ho_max_after_hs_ms, fs_);
 }
@@ -74,7 +75,13 @@ void GaitEventFSM::set_stance_events(bool enabled, const StanceEventParams& para
 void GaitEventFSM::reset_stance_subphase() {
     hs_in_stance_ = false;
     ff_run_ = 0;
+    ff_run_start_ns_ = 0;
+    ff_fast_run_ = 0;
+    ff_fast_run_start_ns_ = 0;
+    ff_slap_seen_ = false;
     ff_seen_ = false;
+    ff_stamp_ns_ = 0;
+    ho_armed_ = false;
     ho_run_ = 0;
     ho_seen_ = false;
 }
@@ -86,20 +93,48 @@ void GaitEventFSM::step_stance_subphase(GaitEvent& event, float gyro_raw, float 
     }
     if (!ff_seen_) {
         // Foot-flat: the raw gyro reads ~0 once the forefoot is down; no
-        // filtering needed, and the MA would only add delay.
-        ff_run_ = (std::fabs(gyro_raw) < stance_ev_.ff_gyro_max) ? ff_run_ + 1 : 0;
-        if (ff_run_ >= ff_min_samples_) {
+        // filtering needed, and the MA would only add delay. The slap ends
+        // in a step (e.g. -2.4 -> -0.5 -> 0.0 rad/s), so after a seen slap a
+        // short, tighter quiet window is enough.
+        const float rate = std::fabs(gyro_raw);
+        if (stance_ev_.ff_slap_min > 0.0f && rate >= stance_ev_.ff_slap_min) {
+            ff_slap_seen_ = true;
+        }
+        if (rate < stance_ev_.ff_gyro_max) {
+            if (ff_run_++ == 0) ff_run_start_ns_ = timestamp_ns;
+        } else {
+            ff_run_ = 0;
+        }
+        if (rate < stance_ev_.ff_fast_gyro_max) {
+            if (ff_fast_run_++ == 0) ff_fast_run_start_ns_ = timestamp_ns;
+        } else {
+            ff_fast_run_ = 0;
+        }
+        const bool slap = ff_slap_seen_ && ff_fast_run_ >= ff_fast_min_samples_;
+        if (slap || ff_run_ >= ff_min_samples_) {
             ff_seen_ = true;
             event.event_detected = true;
             event.event_label = "FF";
-            event.event_timestamp_ns = timestamp_ns;
+            event.event_detail = slap ? "slap" : "quiet";
+            // Back-dated to when the foot reached flat: the start of the
+            // quiet run (the fast run lies inside it unless ff_fast_gyro_max
+            // > ff_gyro_max).
+            int64_t flat_ns = (ff_run_ > 0) ? ff_run_start_ns_ : ff_fast_run_start_ns_;
+            if (slap) flat_ns = std::min(flat_ns, ff_fast_run_start_ns_);
+            event.event_timestamp_ns = flat_ns;
+            ff_stamp_ns_ = flat_ns;
             ++detection_count_;
         }
         return;
     }
-    if (!ho_seen_ && state_dwell_samples_ <= ho_max_samples_) {
+    if (!ho_seen_ && state_dwell_samples_ <= ho_max_samples_ &&
+        timestamp_ns - ff_stamp_ns_ >= static_cast<int64_t>(stance_ev_.ho_min_after_ff_ms) * 1000000) {
         // Heel-off: the foot starts pitching nose-down about its front edge.
-        ho_run_ = (gyro_f < stance_ev_.ho_gyro_threshold) ? ho_run_ + 1 : 0;
+        // Armed once the filtered gyro is back above the threshold: right
+        // after a slap FF the moving average still holds the slap, and a
+        // rotation still going at the end of the gap is not a heel-off.
+        ho_armed_ = ho_armed_ || gyro_f >= stance_ev_.ho_gyro_threshold;
+        ho_run_ = (ho_armed_ && gyro_f < stance_ev_.ho_gyro_threshold) ? ho_run_ + 1 : 0;
         if (ho_run_ >= ho_min_samples_) {
             ho_seen_ = true;
             event.event_detected = true;

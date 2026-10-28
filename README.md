@@ -165,7 +165,12 @@ ERROR-ACTIVE and RX/TX packets must count up.
   Foot-flat (FF) and heel-off (HO) are events from the gait FSM
   (`gait_detection.stance_events`, contact HS mode only). The stance estimator no
   longer schedules slips; it prints its prediction next to the measured stance.
-  Replay: `docs/stance_phase_slips_replay_2026-09-29.txt`.
+  Replay: `docs/stance_phase_slips_replay_2026-09-29.txt`. Since 2026-10-29 FF
+  fires 20 ms into the flat phase after a seen forefoot slap (`ff_slap_min`,
+  50 ms without one) and is stamped at the start of the flat phase, so
+  `mid_stance_delay_ms` counts from flat; `ff_slap_min: 0` restores the old
+  detection. HO is not tested until `ho_min_after_ff_ms` (200) after FF: sooner
+  ones were in early stance, not at push-off. Replay: `docs/ff_slap_detection_replay_2026-10-29.txt`.
 - Scheduled slip experiments (`motorized_shoe_schedule_app`): runs one trial of a
   randomized schedule made with `tools/slip_schedule_planner.html` (open it in a
   browser, **Download CSV**). Each row gives foot, type (Early/Mid/Late = the

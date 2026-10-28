@@ -1,0 +1,61 @@
+# Foot-flat (FF) detection: slap-gated short window + back-dated stamp -- replay 2026-10-29
+# Data: 10-19 logs (8 files, quaternion logged) and 10-10/10-12 logs (8 files, restored
+# from git; not used for tuning). Stances with a slip armed or firing within 3 s excluded
+# from the scoring (3894 + 3897 stances). Event comparison: build/gait_fsm_replay, contact
+# mode, old yaml (ff_gyro_max 0.2 / ff_min_ms 50) vs new (ff_slap_min 1.5,
+# ff_fast_gyro_max 0.1, ff_fast_min_ms 20).
+
+Signal: after HS the raw gyro_z passes through zero (~40 ms, heel rocker -> slap; 1-3
+quiet samples), swings to the slap (2-5 rad/s), then steps to ~0 within one or two
+samples (e.g. -2.35 -> -0.52 -> 0.01) and reads +-0.05 rad/s while flat. The old rule
+fires 40 ms after the first quiet sample; its 5-sample window is what rejects the
+zero-crossing.
+
+Scoring ("early" = fires before the quiet run the old rule accepts; "ang>2deg" = foot
+angle (quaternion twist about z) more than 2 deg from its flat value at the fire;
+the old rule's own rate, 0.64 %, is the noise floor):
+                                       10-19                     10-10/12
+  rule                           gain   early  ang>2deg     gain   early
+  old |g|<0.2 x5                    0   0.00 %   0.64 %        0   0.00 %
+  |g|<0.2 x2 (no gate)             30   9.94 %  10.22 %
+  |g|<0.1 x2 (no gate)             30   1.31 %   1.82 %
+  slap>=1.5 & |g|<0.2 x2           30   0.33 %   0.74 %       30   0.54 %
+  slap>=1.5 & |g|<0.1 x2           30   0.08 %   0.67 %       30   0.18 %   <- chosen
+  slap>=1.5 & |g|<0.2 x3           20   0.13 %   0.64 %       20   0.23 %
+(gain = ms sooner than the old rule, median; p10 20, p90 30 for the chosen rule.)
+The early fires are irregular strides that rotate a second time after the first slap.
+No slap >= 1.5 rad/s before flat: 53 / 3894 and 128 / 3897 stances; those fall back to
+the old rule.
+
+Against the foot angle (10-19): the old rule fires 40 ms (median; p10 39, p90 50) after
+the angle is within 1 deg of flat, the new one 10 ms (p10 10, p90 20).
+
+Event replay, old vs new yaml:
+  HS/TO/RESET/SWING: identical (8813 + 8539 events).
+  FF: 4132 -> 4132 and 4104 -> 4106; detected 30 ms sooner (median, p10 20, p90 30),
+      never later; "slap" 4032 / 3921, "quiet" 100 / 185.
+  FF stamp: back-dated to the first quiet sample, 10 ms (slap) / 40 ms (quiet) before
+      the detecting sample.
+  HO: unchanged in 4060 + 4055 stances; 19 moved by 0.4-1.0 s:
+      - 9 better: the old FF itself was early and HO fired 10 ms later on the moving-
+        average residue of the slap; HO is now armed only once the filtered gyro is
+        back above ho_gyro_threshold after FF, and lands at the real heel-off.
+      - 10 worse: an early slap-FF, then HO 20-140 ms later on the second rotation.
+  HO less than 200 ms after the FF stamp (almost all bogus, median 0.8 s before TO):
+      old 90, new 85 stances out of ~8100 (pre-existing). Not slips: 3 of the 85 had a slip armed or firing
+      in the stance, 2 followed one. 64 are "quiet" FFs stamped 10-30 ms after an HS
+      declared with the foot already flat, where a small nose-down rotation
+      (0.5-1 rad/s) then trips HO (-0.2 rad/s for 10 ms); 11 are first steps after
+      a pause; 21 follow an early slap-FF.
+
+# HO gap: ho_min_after_ff_ms 200 (HO not tested, nor armed, until 200 ms after the FF stamp)
+Choice, stances ending in TO (new FF rule): HO <= 300 ms before TO ("walking heel-off",
+n=7967): FF->HO p0.5 439 ms, p1 460; 15 came sooner than 200 ms, all shuffles with TO
+180-480 ms after HS (walking stance ~900 ms). HO > 300 ms before TO (n=105): 62 came
+sooner than 200 ms. 150/250/300 ms block 59/65/66 of those and 14/16/17 shuffles.
+Replay, FF rule alone vs FF rule + gap:
+  HS/TO/RESET/SWING/FF: identical. HO: unchanged in 4030 + 4020 stances; only HOs that
+  were < 200 ms after FF changed:
+      moved later   30 + 37 (by 110-1422 ms; 25 + 34 now within 300 ms of TO)
+      removed        8 + 10 (no HO in that stance: a late-stance slip waiting for it
+                     is cancelled at TO as a missed trial)

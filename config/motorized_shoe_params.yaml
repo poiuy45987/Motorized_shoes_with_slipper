@@ -153,12 +153,24 @@ gait_detection:
   # 995, 259 ms after HS (p10 191, p90 310), heel-off never earlier than 291
   # ms after it; HO detected 40 ms after the gyro leaves zero, leaving 100 ms
   # (p10 60) before lift-off.
+  # FF (2026-10-29): after the forefoot slap (|raw gyro_z| >= ff_slap_min since
+  # the HS) a 20 ms window below ff_fast_gyro_max is enough; without a slap
+  # (flat landing, ~3 %) the ff_gyro_max / ff_min_ms rule below applies. The FF
+  # stamp is back-dated to the start of the quiet run (the foot reaching flat),
+  # so mid_stance_delay_ms now counts from flat, ~40 ms earlier than before.
+  # Replay of the 10-19 logs: detected 30 ms sooner (10 ms after the foot angle
+  # is within 1 deg of flat), 0.08 % fire before the quiet run (0.18 % on the
+  # 10-10/12 logs). ff_slap_min: 0 = old rule only (stamp still back-dated).
   stance_events:
     enabled: true
-    ff_gyro_max: 0.2          # FF: |raw gyro_z| below this (rad/s) ...
+    ff_slap_min: 1.5          # FF: slap seen = |raw gyro_z| at least this since the HS (rad/s) ...
+    ff_fast_gyro_max: 0.1     # ... then |raw gyro_z| below this (rad/s) ...
+    ff_fast_min_ms: 20        # ... for this long
+    ff_gyro_max: 0.2          # FF without a slap: |raw gyro_z| below this (rad/s) ...
     ff_min_ms: 50             # ... for this long
     ho_gyro_threshold: -0.2   # HO: filtered gyro_z below this (rad/s) ...
     ho_min_ms: 10             # ... for this long, after FF
+    ho_min_after_ff_ms: 200   # no HO this soon after the FF stamp (2026-10-29: 62 of 77 such HOs were in early stance, the rest shuffles; walking heel-off p0.5 439 ms; 0 = off)
     ho_max_after_hs_ms: 1500  # no HO this long after the HS (standing weight shifts)
   # DEPRECATED: gravity estimation is no longer on the FSM path (the gyro-only
   # two-state machine doesn't use free acceleration). Parsed but unused.

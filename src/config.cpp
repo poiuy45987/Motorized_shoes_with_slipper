@@ -255,8 +255,12 @@ Config load_config(const std::string& path) {
     apply_bool(kv, "gait_detection.stance_events.enabled", cfg.gait_stance_events);
     apply_float(kv, "gait_detection.stance_events.ff_gyro_max", cfg.gait_stance_event_params.ff_gyro_max);
     apply_int(kv, "gait_detection.stance_events.ff_min_ms", cfg.gait_stance_event_params.ff_min_ms);
+    apply_float(kv, "gait_detection.stance_events.ff_slap_min", cfg.gait_stance_event_params.ff_slap_min);
+    apply_float(kv, "gait_detection.stance_events.ff_fast_gyro_max", cfg.gait_stance_event_params.ff_fast_gyro_max);
+    apply_int(kv, "gait_detection.stance_events.ff_fast_min_ms", cfg.gait_stance_event_params.ff_fast_min_ms);
     apply_float(kv, "gait_detection.stance_events.ho_gyro_threshold", cfg.gait_stance_event_params.ho_gyro_threshold);
     apply_int(kv, "gait_detection.stance_events.ho_min_ms", cfg.gait_stance_event_params.ho_min_ms);
+    apply_int(kv, "gait_detection.stance_events.ho_min_after_ff_ms", cfg.gait_stance_event_params.ho_min_after_ff_ms);
     apply_int(kv, "gait_detection.stance_events.ho_max_after_hs_ms", cfg.gait_stance_event_params.ho_max_after_hs_ms);
     apply_int(kv, "gait_detection.gravity_calib_samples", cfg.gravity_calib_samples);
 

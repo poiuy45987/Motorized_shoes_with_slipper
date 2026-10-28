@@ -112,22 +112,48 @@ public:
 
     // Contact mode only: stance sub-phase events, emitted once per stance that
     // began with an HS (never after a RESET or while standing without one):
-    //   "FF" foot-flat: |raw gyro_z| < ff_gyro_max for ff_min_ms. Stamped at
-    //        the detecting sample (~50 ms into the flat phase). Early stance =
-    //        HS..FF, mid stance = FF..HO.
+    //   "FF" foot-flat, whichever comes first:
+    //        - "slap" (ff_slap_min > 0): once |raw gyro_z| >= ff_slap_min has
+    //          been seen since the HS (the forefoot slapping down),
+    //          |raw gyro_z| < ff_fast_gyro_max for ff_fast_min_ms;
+    //        - "quiet": |raw gyro_z| < ff_gyro_max for ff_min_ms (the only
+    //          rule with ff_slap_min <= 0; the fallback for flat landings).
+    //        The slap gate is what makes the short window safe: the gyro
+    //        passes through zero ~40 ms after HS (heel rocker -> slap) and
+    //        reads quiet for 1-3 samples there. Stamped BACK-DATED to the
+    //        first sample of the quiet run (|raw gyro_z| < ff_gyro_max) that
+    //        fired, i.e. when the foot reached flat. Early stance = HS..FF,
+    //        mid stance = FF..HO.
     //   "HO" heel-off, only after FF: filtered gyro_z < ho_gyro_threshold for
     //        ho_min_ms, and no later than ho_max_after_hs_ms after the HS (a
-    //        weight shift while standing is not a heel-off). Stamped at the
+    //        weight shift while standing is not a heel-off). Not tested until
+    //        ho_min_after_ff_ms after the FF stamp, and then armed only once
+    //        the filtered gyro_z is back above the threshold (a slap FF fires
+    //        while the moving average still carries the slap; a rotation still
+    //        going at the end of the gap is not a heel-off). Stamped at the
     //        detecting sample (~40 ms after the gyro leaves zero). Late
     //        stance = HO..TO.
     // 2026-09-22/23 logs (997 strides): FF 259 ms after HS (p10 191, p90 310),
     // found before heel-off in 995; HO leaves 100 ms (p10 60) before lift-off.
+    // 2026-10-29 replay (10-19 logs, 3894 stances): the slap rule (1.5 /
+    // 0.1 / 20 ms) detects FF 30 ms sooner than quiet-only (10 ms after the
+    // quaternion foot angle is within 1 deg of flat, was 40), with 0.08 % of
+    // stances firing before the quiet run (0.18 % on the 10-10/12 logs:
+    // strides that rotate a second time after the slap).
+    // Same replay: HO within 200 ms of the FF stamp was wrong in 62 of 77
+    // stances (median 0.8 s before TO, in early stance); the other 15 were
+    // shuffles with TO 180-480 ms after HS. No walking heel-off came that
+    // soon (p0.5 439 ms).
     // The events do not change the Stance/Swing state or any other event.
     struct StanceEventParams {
         float ff_gyro_max = 0.3f;
         int ff_min_ms = 50;
+        float ff_slap_min = 0.0f;       // <= 0: slap rule off
+        float ff_fast_gyro_max = 0.1f;
+        int ff_fast_min_ms = 20;
         float ho_gyro_threshold = -0.3f;
         int ho_min_ms = 20;
+        int ho_min_after_ff_ms = 0;     // 0: HO tested right after FF
         int ho_max_after_hs_ms = 1500;
     };
     void set_stance_events(bool enabled, const StanceEventParams& params);
@@ -155,8 +181,8 @@ public:
         // consumes these labels directly (HS = backward/AfterHS anchor + stance
         // estimator; TO = stance estimator only; RESET = estimator reset).
         const char* event_label = "";
-        // Contact-mode TO only: "inflection" or "trough" (which detector
-        // fired). "" for every other event.
+        // Which detector fired: contact-mode TO "inflection" / "trough", FF
+        // "slap" / "quiet". "" for every other event.
         const char* event_detail = "";
     };
 
@@ -257,11 +283,18 @@ private:
     bool stance_events_ = false;
     StanceEventParams stance_ev_;
     int ff_min_samples_ = 5;
+    int ff_fast_min_samples_ = 2;
     int ho_min_samples_ = 2;
     int ho_max_samples_ = 150;
     bool hs_in_stance_ = false;     // this stance began with an HS
-    int ff_run_ = 0;
+    int ff_run_ = 0;                // samples with |raw gyro_z| < ff_gyro_max
+    int64_t ff_run_start_ns_ = 0;   // first sample of that run (the FF stamp)
+    int ff_fast_run_ = 0;           // samples with |raw gyro_z| < ff_fast_gyro_max
+    int64_t ff_fast_run_start_ns_ = 0;
+    bool ff_slap_seen_ = false;     // |raw gyro_z| >= ff_slap_min since the HS
     bool ff_seen_ = false;
+    int64_t ff_stamp_ns_ = 0;       // the FF event stamp (flat), start of the HO gap
+    bool ho_armed_ = false;        // filtered gyro_z back above ho_gyro_threshold after FF
     int ho_run_ = 0;
     bool ho_seen_ = false;
 };

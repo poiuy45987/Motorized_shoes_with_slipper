@@ -7,7 +7,10 @@ build/
 
 # Data / run logs
 *.csv
+*.log
 log/
+[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]_sched_trial*.zip
+[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]_sched_trial*.txt
 
 # Editor / OS
 .vscode/
@@ -17,3 +20,5 @@ log/
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+logs/

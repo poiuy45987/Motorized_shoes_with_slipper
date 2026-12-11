@@ -68,8 +68,9 @@ ReadCanMalfunctionFromElmoNode::ReadCanMalfunctionFromElmoNode(const Config& cfg
     std::cout << "[read_can_malfunction_from_elmo] SYNC every " << sync_every_ticks_
               << " tick(s) (" << period_ms << " ms requested at " << loop_hz
               << " Hz): motor feedback at " << (loop_hz / sync_every_ticks_) << " Hz\n";
-    elmo_nodes_.push_back({cfg.elmo_node_left, "Left", ElmoStatus{}, false});
-    elmo_nodes_.push_back({cfg.elmo_node_right, "Right", ElmoStatus{}, false});
+    // Node id <= 0 = drive not in use (bench app): no statusword polls for it.
+    if (cfg.elmo_node_left > 0) elmo_nodes_.push_back({cfg.elmo_node_left, "Left", ElmoStatus{}, false});
+    if (cfg.elmo_node_right > 0) elmo_nodes_.push_back({cfg.elmo_node_right, "Right", ElmoStatus{}, false});
     for (auto& n : elmo_nodes_) {
         n.status.foot = n.foot;
     }

@@ -127,8 +127,11 @@ int main(int argc, char* argv[]) {
         std::cout << "Starting slip-perturbation loop at " << loop_hz
                   << " Hz. Logging every tick to " << log_path << '\n';
         std::cout << "Slip config: foot=" << cfg.slip.foot
-                  << " velocity=" << cfg.slip.slip_velocity
-                  << " duration=" << cfg.slip.slip_duration_ms << "ms"
+                  << " velocity=" << cfg.slip.slip_velocity << " counts/s";
+        if (cfg.slip.slip_speed_m_s > 0.0f) {
+            std::cout << " (" << cfg.slip.slip_speed_m_s << " m/s)";
+        }
+        std::cout << " duration=" << cfg.slip.slip_duration_ms << "ms"
                   << " hs_delay=" << cfg.slip.mode1_delay_after_hs_ms << "ms"
                   << " ff_delay=" << cfg.slip.mid_stance_delay_ms << "ms ("
                   << cfg.slip.mid_stance_slip_direction << ")"

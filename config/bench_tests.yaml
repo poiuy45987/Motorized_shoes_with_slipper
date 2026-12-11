@@ -1,0 +1,78 @@
+# Bench actuator-tracking test matrix (wrlshoe_bench). Shoe unloaded, off the
+# ground; no IMU, no gait FSM. Bursts are fired on a timer.
+#
+# Everything that shapes a burst and is NOT here comes from
+# config/motorized_shoe_params.yaml exactly as for walking slips:
+#   ramp       = slip_perturbation.slip_profile_acceleration (native SD, 5e6
+#                counts/s^2 -> 18 / 37 / 55 ms to 0.4 / 0.8 / 1.2 m/s)
+#   m/s -> counts/s = slip_schedule geometry (1 m/s = 230,654 counts/s)
+#   speed limit = slip_schedule.max_speed_m_s (1.5)
+#
+# Check without hardware:
+#   build/wrlshoe_bench --dry-run
+#
+# The repo's YAML reader has no lists, so conditions are keyed c1, c2, ...
+# (numbered 1..99; run in numeric order, all repeats of one condition before
+# the next). The log column sched_slip = condition * 100 + repeat.
+
+bench:
+  rest_s: 3.0                 # from the end of one burst (velocity 0 commanded) to the next burst
+  repeats: 5                  # default per condition (1..99); a condition may override
+  # Motor-feedback rate for the session (SYNC period, ms). 10 = 100 Hz, same as
+  # the walking trials. 2 = 500 Hz (known-good on this bus, 2026-09-15); 1 overran
+  # the drives' CAN receiver (EMCY 0x8110).
+  sync_period_ms: 10
+  # Pre-burst checks: the wheel must be at rest and the drive quiet, otherwise
+  # the burst waits; if the checks do not pass within check_timeout_s the
+  # session stops and the drive is disabled.
+  rest_velocity_counts: 500         # |measured velocity| below this (counts/s)
+  max_idle_current_permille: 150    # |measured current| below this (Right held ~10 at rest, 2026-09-15)
+  check_timeout_s: 5.0
+  drive_ready_timeout_s: 20.0       # drive must reach Operation Enabled this soon after start
+
+# Walking protocol 2026-10-29 (planner presets timing2 / timing3): 11 conditions,
+# 300 ms bursts except FF+0 anterior at 500 ms and FF+450 posterior at 100 ms,
+# Low / Mid / High = 0.4 / 0.8 / 1.2 m/s. Without gait timing the trigger
+# (HS / FF / FF+225 / FF+450 / HO) drops out, leaving these 8 distinct bursts.
+# Walking used 5 slips per condition; Right foot only here.
+conditions:
+  c1:
+    drive: Left
+    direction: anterior     # +velocity
+    speed_m_s: 0.4
+    duration_ms: 300
+  c2:
+    drive: Left
+    direction: anterior     # walking: HS+0 and FF+0 Mid
+    speed_m_s: 0.8
+    duration_ms: 300
+  c3:
+    drive: Left
+    direction: anterior
+    speed_m_s: 1.2
+    duration_ms: 300
+  c4:
+    drive: Left
+    direction: posterior    # -velocity
+    speed_m_s: 0.4
+    duration_ms: 300
+  c5:
+    drive: Left
+    direction: posterior    # walking: FF+225, FF+450 Mid and HO+0
+    speed_m_s: 0.8
+    duration_ms: 300
+  c6:
+    drive: Left
+    direction: posterior
+    speed_m_s: 1.2
+    duration_ms: 300
+  c7:
+    drive: Left
+    direction: anterior
+    speed_m_s: 0.8
+    duration_ms: 500
+  c8:
+    drive: Left
+    direction: posterior
+    speed_m_s: 0.8
+    duration_ms: 100

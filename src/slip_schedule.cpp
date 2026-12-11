@@ -508,6 +508,38 @@ void SlipScheduleRunner::say(double t, const std::string& text) {
     console_.flush();
 }
 
+// "next: slip 7 (...) in 10 s" at 60/30/20/10/5/3/2/1 s before the slip arms.
+// Prints once per mark; a slip that becomes current inside a mark (e.g. 25 s
+// away) is announced right away with its actual time left.
+namespace {
+// Smallest countdown mark at or above `sec` (1 << 30 if it is beyond them all).
+int countdown_mark(int sec) {
+    static const int kMarks[] = {1, 2, 3, 5, 10, 20, 30, 60};
+    for (int m : kMarks) {
+        if (sec <= m) return m;
+    }
+    return 1 << 30;
+}
+}  // namespace
+
+void SlipScheduleRunner::announce_countdown(double t, double left) {
+    const int sec = static_cast<int>(std::ceil(left));
+    const int m = countdown_mark(sec);
+    if (m < countdown_said_) {
+        countdown_said_ = m;
+        say(t, "next: " + describe(schedule_.slips[current_]) + " in " + std::to_string(sec) + " s");
+    }
+}
+
+std::string SlipScheduleRunner::announce_next(double t) {
+    // The first announcement of a slip gives both its time and the time left,
+    // and counts as the countdown mark it falls in.
+    const double left = records_[current_].due_s - t;
+    const int sec = static_cast<int>(std::ceil(std::max(0.0, left)));
+    countdown_said_ = countdown_mark(sec);
+    return " at " + fmt(records_[current_].due_s, 1) + " s, in " + std::to_string(sec) + " s";
+}
+
 void SlipScheduleRunner::start_from_slip(int slip) {
     if (started_) return;
     size_t first = schedule_.slips.size();
@@ -540,8 +572,7 @@ void SlipScheduleRunner::start(int64_t now_ns, int64_t log_origin_ns) {
                              (current_ > 0 ? " at slip " + std::to_string(schedule_.slips[current_].slip) : ""));
     if (current_ < records_.size()) {
         records_[current_].due_s = schedule_.slips[current_].arm_s;
-        say(clock_offset_s_, "next: " + describe(schedule_.slips[current_]) + " at " +
-                                 fmt(records_[current_].due_s, 1) + " s");
+        say(clock_offset_s_, "next: " + describe(schedule_.slips[current_]) + announce_next(clock_offset_s_));
     }
 }
 
@@ -640,10 +671,11 @@ void SlipScheduleRunner::finish_current(Status st, double t, const std::string& 
     write(t, last_ns_, &s, r.attempts, event, reason);
     say(t, describe(s) + ": " + status_name(st) + (reason.empty() ? "" : " (" + reason + ")"));
     ++current_;
+    countdown_said_ = 1 << 30;
     if (current_ < records_.size()) {
         const ScheduledSlip& n = schedule_.slips[current_];
         records_[current_].due_s = std::max(n.arm_s, last_onset_s_ + params_.min_gap_s);
-        say(t, "next: " + describe(n) + " at " + fmt(records_[current_].due_s, 1) + " s" +
+        say(t, "next: " + describe(n) + announce_next(t) +
                    (records_[current_].due_s > n.arm_s + 1e-6
                         ? " (planned " + fmt(n.arm_s, 1) + " s, pushed back for the min gap)"
                         : ""));
@@ -696,11 +728,12 @@ void SlipScheduleRunner::tick(int64_t now_ns, bool paused) {
         for (const auto& o : d->take_outcomes()) handle_outcome(o);
     }
 
-    if (t >= schedule_.trial_duration_s) {
-        if (current_ < records_.size() &&
-            (records_[current_].status == Status::Triggered || records_[current_].status == Status::Slipping)) {
-            return;   // let a firing slip finish
-        }
+    // At the end of the trial, a slip already in progress (armed, waiting to
+    // retry, or firing) still gets its full retry window: the planner can arm
+    // one in the last seconds of the trial. Slips not yet due are not run.
+    const bool in_progress = current_ < records_.size() && records_[current_].status != Status::Pending &&
+                             !is_final(records_[current_].status);
+    if (t >= schedule_.trial_duration_s && !in_progress) {
         end_trial(t, "trial duration reached");
         return;
     }
@@ -711,6 +744,7 @@ void SlipScheduleRunner::tick(int64_t now_ns, bool paused) {
     const double deadline = r.due_s + params_.retry_window_s;
     switch (r.status) {
         case Status::Pending:
+            if (t < r.due_s) announce_countdown(t, r.due_s - t);
             if (!paused && t >= r.due_s) send_request(current_, t);
             break;
         case Status::WaitRetry:

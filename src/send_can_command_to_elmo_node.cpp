@@ -14,6 +14,7 @@ const char* job_name(int type) {
         case 1: return "init";
         case 2: return "fault-recovery";
         case 3: return "re-enable";
+        case 4: return "ramp change";
         default: return "?";
     }
 }
@@ -30,7 +31,8 @@ SendCanCommandToElmoNode::SendCanCommandToElmoNode(const Config& cfg, DataBus& b
       fault_max_retries_((cfg.fault_max_retries >= 0) ? cfg.fault_max_retries : 5),
       stall_current_permille_(cfg.stall_current_permille),
       stall_velocity_counts_(cfg.stall_velocity_counts),
-      stall_ms_(cfg.stall_ms) {
+      stall_ms_(cfg.stall_ms),
+      query_drive_limits_(cfg.query_drive_limits) {
     left_.name = "Left";
     left_.node_id = cfg.elmo_node_left;
     right_.name = "Right";
@@ -46,8 +48,11 @@ SendCanCommandToElmoNode::SendCanCommandToElmoNode(const Config& cfg, DataBus& b
     // the IMU drain start immediately; per-foot ready flags gate command
     // sends until each drive lands in Operation Enabled.
     worker_ = std::thread([this]() { worker_loop(); });
-    enqueue_job(JobType::Init, left_);
-    enqueue_job(JobType::Init, right_);
+    // Node id <= 0 = that drive is left alone (never initialized or enabled;
+    // it stays "not initialized" for every gate). Only the bench app sets
+    // this, to run one drive without enabling the other.
+    if (left_.node_id > 0) enqueue_job(JobType::Init, left_);
+    if (right_.node_id > 0) enqueue_job(JobType::Init, right_);
 }
 
 SendCanCommandToElmoNode::~SendCanCommandToElmoNode() {
@@ -120,6 +125,69 @@ void SendCanCommandToElmoNode::set_slip_profile_acceleration(int32_t accel) {
     slip_profile_acceleration_.store(accel, std::memory_order_release);
 }
 
+bool SendCanCommandToElmoNode::request_ramp_change(const std::string& foot, int32_t sd) {
+    FootState& st = state_for(foot);
+    FootShared& sh = shared_for(foot);
+    if (st.node_id <= 0 || sd <= 0 || !sh.ready.load(std::memory_order_acquire) || st.disabled ||
+        st.fault_active || sh.job_pending.load(std::memory_order_acquire)) {
+        return false;
+    }
+    sh.ramp_result.store(0, std::memory_order_release);
+    slip_profile_acceleration_.store(sd, std::memory_order_release);
+    std::cout << "[send_can_command_to_elmo] " << foot << " ramp change to SD=" << sd
+              << " (motor off ~0.5 s for the re-init)\n";
+    std::cout.flush();
+    enqueue_job(JobType::Ramp, st);
+    return true;
+}
+
+int SendCanCommandToElmoNode::take_ramp_result(const std::string& foot) {
+    return shared_for(foot).ramp_result.exchange(0, std::memory_order_acq_rel);
+}
+
+int64_t SendCanCommandToElmoNode::sd_readback(const std::string& foot) const {
+    return shared_for(foot).sd_readback.load(std::memory_order_acquire);
+}
+
+std::vector<std::pair<std::string, std::string>> SendCanCommandToElmoNode::drive_limits(
+    const std::string& foot) const {
+    std::lock_guard<std::mutex> lock(limits_mutex_);
+    return foot == "Left" ? left_limits_ : right_limits_;
+}
+
+SendCanCommandToElmoNode::FootShared* SendCanCommandToElmoNode::shared_for_node(int node_id) {
+    if (node_id == left_.node_id) return &left_shared_;
+    if (node_id == right_.node_id) return &right_shared_;
+    return nullptr;
+}
+
+void SendCanCommandToElmoNode::query_drive_limits(int node_id) {
+    // Elmo-native limits over the 0x1023 OS command, plus the CiA-402
+    // objects that give the scale of the current columns (0x6078 / 0x6074 are
+    // per mille of 0x6075 motor rated current).
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const char* cmd : {"VH[2]", "VL[2]", "CL[1]", "PL[1]", "PL[2]", "MC"}) {
+        std::string reply;
+        out.emplace_back(cmd, run_elmo_os_command(node_id, cmd, &reply) ? reply : std::string());
+    }
+    const std::pair<uint16_t, const char*> objs[] = {
+        {0x6075, "0x6075 motor rated current (mA)"},
+        {0x6073, "0x6073 max current (permille of rated)"},
+        {0x607F, "0x607F max profile velocity (counts/s)"},
+        {0x6080, "0x6080 max motor speed"},
+    };
+    for (const auto& [index, name] : objs) {
+        uint32_t v = 0;
+        out.emplace_back(name, read_sdo_u32(node_id, index, 0, v, name) ? std::to_string(v) : std::string());
+    }
+    std::cout << "[send_can_command_to_elmo] node " << node_id << " drive limits:";
+    for (const auto& [k, v] : out) std::cout << ' ' << k << '=' << (v.empty() ? "?" : v);
+    std::cout << '\n';
+    std::cout.flush();
+    std::lock_guard<std::mutex> lock(limits_mutex_);
+    (node_id == left_.node_id ? left_limits_ : right_limits_) = std::move(out);
+}
+
 void SendCanCommandToElmoNode::publish_command(const std::string& foot, int32_t velocity, uint8_t type) {
     ElmoCommand cmd;
     cmd.timestamp_ns = now_ns();
@@ -162,6 +230,9 @@ void SendCanCommandToElmoNode::tick() {
             st->initial_park_done = false;
             std::cerr << "[send_can_command_to_elmo] " << st->name << " fault-recovery attempt "
                       << st->recovery_attempts << (ok ? " OK (drive re-armed)" : " FAILED") << '\n';
+        } else if (type == static_cast<int>(JobType::Ramp)) {
+            st->initial_park_done = false;  // park at 0 again after the re-init
+            sh.ramp_result.store(ok ? 1 : -1, std::memory_order_release);
         }
         // Init completion is signalled through the ready flag.
     }
@@ -650,6 +721,7 @@ void SendCanCommandToElmoNode::run_job(const Job& job) {
                 ok = true;
                 break;
             case JobType::Reenable:
+            case JobType::Ramp:
                 initialize_elmo_driver(job.node_id, /*configure_pdos=*/false);
                 ok = true;
                 break;
@@ -662,7 +734,7 @@ void SendCanCommandToElmoNode::run_job(const Job& job) {
                   << " failed: " << e.what() << '\n';
         ok = false;
     }
-    if (ok && (job.type == JobType::Init || job.type == JobType::Reenable)) {
+    if (ok && (job.type == JobType::Init || job.type == JobType::Reenable || job.type == JobType::Ramp)) {
         sh.ready.store(true, std::memory_order_release);
     }
     const int code = static_cast<int>(job.type);
@@ -926,8 +998,11 @@ void SendCanCommandToElmoNode::initialize_elmo_driver(int node_id, bool configur
 
     // Definitive readback: query the native SD the profiler actually uses.
     std::string sd_reply;
+    FootShared* foot_shared = shared_for_node(node_id);
+    if (foot_shared != nullptr) foot_shared->sd_readback.store(-1, std::memory_order_release);
     if (run_elmo_os_command(node_id, "SD", &sd_reply)) {
         const long long rb_sd = std::strtoll(sd_reply.c_str(), nullptr, 10);
+        if (foot_shared != nullptr) foot_shared->sd_readback.store(rb_sd, std::memory_order_release);
         std::cout << "[send_can_command_to_elmo] node " << node_id
                   << " native ramp (SD) readback: SD=" << sd_reply
                   << " (wrote " << accel_value << ")"
@@ -940,6 +1015,8 @@ void SendCanCommandToElmoNode::initialize_elmo_driver(int node_id, bool configur
         std::cerr << "[send_can_command_to_elmo] node " << node_id
                   << " SD readback failed -- ramp NOT verified\n";
     }
+
+    if (query_drive_limits_) query_drive_limits(node_id);
 
     // Target velocity 0 BEFORE enabling: 0x60FF keeps its last value across
     // fault/disable, so a session killed mid-slip would otherwise spin the

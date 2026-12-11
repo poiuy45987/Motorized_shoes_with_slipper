@@ -94,8 +94,11 @@ public:
 //     next attempt.
 //   * A burst cut short by a fault / e-stop is recorded as aborted and not
 //     repeated: the subject already felt it.
-//   * At trial_duration_s the trial ends; a slip still waiting is cancelled
-//     (missed), one already firing is allowed to finish.
+//   * The console counts down to each slip's arm time (60/30/20/10/5/3/2/1 s
+//     before; trial clock, so it stops during a pause).
+//   * At trial_duration_s the trial ends; a slip already in progress
+//     (armed, retrying or firing) keeps its full retry window first, slips
+//     not yet due are recorded as not run.
 //
 // Every step is written as a row of the events CSV.
 class SlipScheduleRunner {
@@ -151,6 +154,8 @@ private:
     void write(double t, int64_t ns, const ScheduledSlip* s, int attempt, const std::string& event,
                const std::string& detail);
     void say(double t, const std::string& text);
+    void announce_countdown(double t, double left);
+    std::string announce_next(double t);
     std::string describe(const ScheduledSlip& s) const;
 
     SlipSchedule schedule_;
@@ -171,6 +176,7 @@ private:
     double clock_offset_s_ = 0.0;
     double last_trial_s_ = 0.0;
     double last_onset_s_ = -1e9;
+    int countdown_said_ = 1 << 30;   // last countdown mark announced for the current slip
     int64_t last_ns_ = 0;
 };
 

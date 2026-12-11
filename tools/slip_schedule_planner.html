@@ -132,7 +132,8 @@ tr.viol td.gap{color:var(--bad);font-weight:600}
             <option value="collab">Collaborator: treadmill, 60 slips</option>
             <option value="wrl">wrlShoe draft: Early/Mid/Late × 3 peak velocities</option>
             <option value="timing">wrlShoe timing study: 10 timings × Mid, + Low/High at HS+150</option>
-            <option value="timing2">wrlShoe protocol 2026-10-16: HS/FF/FF+225/FF+450/HO, 55 slips, 5 trials x 11</option>
+            <option value="timing2">wrlShoe protocol 2026-10-29: HS/FF/FF+225/FF+450/HO, 55 slips, 5 trials x 11</option>
+            <option value="timing3">wrlShoe protocol 2026-10-29, short blocks: 60 s blocks, 1 catch per trial (7 min trials)</option>
             <option value="custom">Custom</option>
           </select>
         </div>
@@ -260,6 +261,14 @@ tr.viol td.gap{color:var(--bad);font-weight:600}
 <script>
 (() => {
 const $ = s => document.querySelector(s);
+// 2026-10-29 protocol conditions, shared by the "timing2" (90 s blocks) and
+// "timing3" (60 s blocks) presets.
+const PROTO_2026_10_29 = ["5 HS+0 anterior Mid 300ms",
+                  "5 FF+0 anterior Low 300ms","5 FF+0 anterior Mid 300ms","5 FF+0 anterior High 300ms",
+                  "5 FF+225 posterior Mid 300ms",
+                  "5 FF+450 posterior Low 300ms","5 FF+450 posterior Mid 300ms","5 FF+450 posterior High 300ms",
+                  "5 HO+0 posterior Mid 300ms",
+                  "5 FF+0 anterior Mid 500ms","5 FF+450 posterior Mid 100ms"].join("\n");
 const PRESETS = {
   collab: {mode:"factorial", conds:"", catchn:"", catchlen:"", feet:"L, R", types:"ES, LS", mags:"Low 3-10, Medium 11-31, High 32-40", unit:"cm", magmode:"session",
            total:60, pertrial:"20, 20, 20", blocklen:60, mingap:10, firstmax:45, catch:0.333, stride:1.3, algo:"original"},
@@ -272,17 +281,17 @@ const PRESETS = {
                   "5 FF+150 anterior Mid","5 FF+300 anterior Mid","5 FF+450 posterior Mid","5 FF+600 posterior Mid",
                   "5 HO+0 posterior Mid","5 HO+75 posterior Mid","5 HS+150 anterior Low","5 HS+150 anterior High"].join("\n"),
            total:60, pertrial:"20, 20, 20", blocklen:60, mingap:10, firstmax:45, catch:0.333, stride:1.4, algo:"fixed"},
-  // 2026-10-16 protocol: + = anterior, - = posterior; 300 ms bursts except the FF+0 and FF+225 500 ms sets.
+  // 2026-10-29 protocol: + = anterior, - = posterior; 300 ms bursts except FF+0 at 500 ms and FF+450 at 100 ms.
   // 11 conditions x 5 = 55 slips; 5 trials x 11 (one of each condition per trial); each trial =
   // 6 slip blocks of 90 s (one of them holds a single slip) + 2 catch blocks of 60 s.
   timing2:{mode:"conditions", catchn:"2", catchlen:"60", feet:"L, R", types:"", mags:"Low 0.4, Mid 0.8, High 1.2", unit:"m/s peak", magmode:"session",
-           conds:["5 HS+0 anterior Mid 300ms",
-                  "5 FF+0 anterior Low 300ms","5 FF+0 anterior Mid 300ms","5 FF+0 anterior High 300ms",
-                  "5 FF+225 posterior Mid 300ms",
-                  "5 FF+450 posterior Low 300ms","5 FF+450 posterior Mid 300ms","5 FF+450 posterior High 300ms",
-                  "5 HO+0 posterior Mid 300ms",
-                  "5 FF+0 anterior Mid 500ms","5 FF+225 posterior Mid 500ms"].join("\n"),
-           total:55, pertrial:"11, 11, 11, 11, 11", blocklen:90, mingap:10, firstmax:45, catch:0.333, stride:1.4, algo:"fixed"}
+           conds:PROTO_2026_10_29,
+           total:55, pertrial:"11, 11, 11, 11, 11", blocklen:90, mingap:10, firstmax:45, catch:0.333, stride:1.4, algo:"fixed"},
+  // Same conditions with 60 s blocks: each trial = 6 slip blocks of 60 s (one holds a single
+  // slip) + 1 catch block of 60 s = 420 s.
+  timing3:{mode:"conditions", catchn:"1", catchlen:"60", feet:"L, R", types:"", mags:"Low 0.4, Mid 0.8, High 1.2", unit:"m/s peak", magmode:"session",
+           conds:PROTO_2026_10_29,
+           total:55, pertrial:"11, 11, 11, 11, 11", blocklen:60, mingap:10, firstmax:45, catch:0.333, stride:1.4, algo:"fixed"}
 };
 const FIELDS = ["mode","conds","feet","types","mags","unit","magmode","total","pertrial","blocklen","mingap","firstmax","catch","catchn","catchlen","stride"];
 const STORE = "slip-schedule-planner-v1";

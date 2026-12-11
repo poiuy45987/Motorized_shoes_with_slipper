@@ -20,6 +20,10 @@ struct IMUCanIds {
 struct SlipConfig {
     bool enabled = false;
     std::string foot = "Right";          // "Left" or "Right"
+    // Slip speed at the wheel contact (YAML slip_perturbation.slip_speed_m_s).
+    // > 0: converted at load into slip_velocity with the slip_schedule
+    // geometry; 0: slip_velocity is taken as given (legacy counts/s key).
+    float slip_speed_m_s = 0.0f;
     int32_t slip_velocity = 100000;       // counts/sec sent to ELMO during slip
     int slip_duration_ms = 150;           // how long the slip lasts
     int mode1_delay_after_hs_ms = 100;    // mode 1 (AfterHS): slip starts this long after HS
@@ -174,6 +178,10 @@ struct Config {
 
     int loop_frequency_hz = 1000;
 
+    // Not read from the YAML: the bench app sets it so every drive init also
+    // reads the drive's speed / current limits (VH[2], CL[1], PL[1], ...).
+    bool query_drive_limits = false;
+
     // ELMO profile acceleration / deceleration (counts/sec^2) written to 0x6083 /
     // 0x6084 at drive init. Defaults match the historic hardcoded 1e6 so behavior
     // is unchanged when elmo_config.profile_{accel,decel} are absent from the YAML.
@@ -229,6 +237,11 @@ struct Config {
 };
 
 Config load_config(const std::string& path);
+
+// The flat key/value map load_config() reads: nested keys joined with '.'
+// ("bench.rest_s"), comments stripped, quotes removed, no lists. Used by the
+// bench app for config/bench_tests.yaml.
+std::unordered_map<std::string, std::string> load_yaml_key_values(const std::string& path);
 
 }  // namespace motorized_shoe
 

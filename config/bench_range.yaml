@@ -1,0 +1,297 @@
+# Bench RANGE test (wrlshoe_bench --tests config/bench_range.yaml). Shoe
+# unloaded, wheels off the ground. Finds how fast and how hard the drive can
+# actually move the wheel, as two ascending sweeps per direction:
+#
+#   speed_*  peak speed 0.4 -> 2.4 m/s at the walking ramp (params YAML SD,
+#            5e6 counts/s^2 = 21.7 m/s^2), 500 ms bursts so the plateau is
+#            measured after the ramp (2.4 m/s needs 111 ms to get there).
+#   accel_*  ramp 10 -> 200 m/s^2 at 1.2 m/s (the walking protocol's High),
+#            300 ms bursts. A new ramp level re-initializes the drive with the
+#            motor off (~0.5 s) to write SD; the readback must match or the
+#            session stops.
+#
+# Each burst is measured online: plateau (mean speed after the ramp, % of
+# command), 10-90 % rise acceleration, peak current / current demand and how
+# long the demand sat at the drive's peak current limit (read from the drive
+# at init: 0x6073, else PL[1] / 0x6075). A level saturates when most of its
+# repeats fail one of the tests below; the rest of that sweep is then skipped
+# (each direction is its own sweep). The summary file lists, per sweep, the
+# highest level that tracked and the first that did not.
+#
+# Limits: bench.max_speed_m_s replaces slip_schedule.max_speed_m_s (1.5) for
+# this run only; the code refuses anything above 3.0 m/s or 400 m/s^2 (the
+# Left drive's 3.4 m/s runaway on 2026-11-05 ended in short protection).
+#
+# Drive: Right below; run the Left one with --drive Left (overrides every
+# condition). Check without hardware:
+#   build/wrlshoe_bench --tests config/bench_range.yaml --dry-run
+#
+# Rise-acceleration test only runs when the 10-90 % rise spans >= 4 feedback
+# samples (here 8 ms at 2 ms SYNC, so ramps up to ~120 m/s^2 at 1.2 m/s);
+# above that only the current-limit and plateau tests can flag saturation,
+# and the CSV (velocity demand vs measured) is the reference.
+
+bench:
+  rest_s: 3.0
+  repeats: 3
+  sync_period_ms: 2           # 500 Hz feedback: ramps here are 6-120 ms
+  rest_velocity_counts: 500
+  max_idle_current_permille: 150
+  check_timeout_s: 5.0
+  drive_ready_timeout_s: 20.0
+  max_speed_m_s: 2.5
+  max_accel_m_s2: 250
+  tracking_min: 0.90          # plateau below 90 % of command (or never reaching 90 %)
+  accel_min_ratio: 0.70       # 10-90 % rise accel below 70 % of the commanded ramp
+  current_limit_fraction: 0.95  # current demand >= 95 % of the peak limit ...
+  current_limit_ms: 10          # ... for 10 ms in a row
+
+conditions:
+  c1:
+    drive: Right
+    direction: anterior
+    speed_m_s: 0.4
+    duration_ms: 500
+    sweep: speed_ant
+  c2:
+    drive: Right
+    direction: posterior
+    speed_m_s: 0.4
+    duration_ms: 500
+    sweep: speed_post
+  c3:
+    drive: Right
+    direction: anterior
+    speed_m_s: 0.8
+    duration_ms: 500
+    sweep: speed_ant
+  c4:
+    drive: Right
+    direction: posterior
+    speed_m_s: 0.8
+    duration_ms: 500
+    sweep: speed_post
+  c5:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    duration_ms: 500
+    sweep: speed_ant
+  c6:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    duration_ms: 500
+    sweep: speed_post
+  c7:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.4
+    duration_ms: 500
+    sweep: speed_ant
+  c8:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.4
+    duration_ms: 500
+    sweep: speed_post
+  c9:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.6
+    duration_ms: 500
+    sweep: speed_ant
+  c10:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.6
+    duration_ms: 500
+    sweep: speed_post
+  c11:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.8
+    duration_ms: 500
+    sweep: speed_ant
+  c12:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.8
+    duration_ms: 500
+    sweep: speed_post
+  c13:
+    drive: Right
+    direction: anterior
+    speed_m_s: 2.0
+    duration_ms: 500
+    sweep: speed_ant
+  c14:
+    drive: Right
+    direction: posterior
+    speed_m_s: 2.0
+    duration_ms: 500
+    sweep: speed_post
+  c15:
+    drive: Right
+    direction: anterior
+    speed_m_s: 2.2
+    duration_ms: 500
+    sweep: speed_ant
+  c16:
+    drive: Right
+    direction: posterior
+    speed_m_s: 2.2
+    duration_ms: 500
+    sweep: speed_post
+  c17:
+    drive: Right
+    direction: anterior
+    speed_m_s: 2.4
+    duration_ms: 500
+    sweep: speed_ant
+  c18:
+    drive: Right
+    direction: posterior
+    speed_m_s: 2.4
+    duration_ms: 500
+    sweep: speed_post
+  c21:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 10
+    duration_ms: 300
+    sweep: accel_ant
+  c22:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 10
+    duration_ms: 300
+    sweep: accel_post
+  c23:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 20
+    duration_ms: 300
+    sweep: accel_ant
+  c24:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 20
+    duration_ms: 300
+    sweep: accel_post
+  c25:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 30
+    duration_ms: 300
+    sweep: accel_ant
+  c26:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 30
+    duration_ms: 300
+    sweep: accel_post
+  c27:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 45
+    duration_ms: 300
+    sweep: accel_ant
+  c28:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 45
+    duration_ms: 300
+    sweep: accel_post
+  c29:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 60
+    duration_ms: 300
+    sweep: accel_ant
+  c30:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 60
+    duration_ms: 300
+    sweep: accel_post
+  c31:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 80
+    duration_ms: 300
+    sweep: accel_ant
+  c32:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 80
+    duration_ms: 300
+    sweep: accel_post
+  c33:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 100
+    duration_ms: 300
+    sweep: accel_ant
+  c34:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 100
+    duration_ms: 300
+    sweep: accel_post
+  c35:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 130
+    duration_ms: 300
+    sweep: accel_ant
+  c36:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 130
+    duration_ms: 300
+    sweep: accel_post
+  c37:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 160
+    duration_ms: 300
+    sweep: accel_ant
+  c38:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 160
+    duration_ms: 300
+    sweep: accel_post
+  c39:
+    drive: Right
+    direction: anterior
+    speed_m_s: 1.2
+    accel_m_s2: 200
+    duration_ms: 300
+    sweep: accel_ant
+  c40:
+    drive: Right
+    direction: posterior
+    speed_m_s: 1.2
+    accel_m_s2: 200
+    duration_ms: 300
+    sweep: accel_post

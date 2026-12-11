@@ -167,6 +167,10 @@ void apply_string(const std::unordered_map<std::string, std::string>& kv, const 
 
 }  // namespace
 
+std::unordered_map<std::string, std::string> load_yaml_key_values(const std::string& path) {
+    return parse_yaml_key_values(path);
+}
+
 double SlipScheduleConfig::counts_per_m() const {
     if (counts_per_m_override > 0.0f) {
         return counts_per_m_override;
@@ -274,7 +278,9 @@ Config load_config(const std::string& path) {
 
     apply_bool(kv, "slip_perturbation.enabled", cfg.slip.enabled);
     apply_string(kv, "slip_perturbation.foot", cfg.slip.foot);
+    apply_float(kv, "slip_perturbation.slip_speed_m_s", cfg.slip.slip_speed_m_s);
     {
+        // Legacy counts/s key; slip_speed_m_s wins when both are set.
         int v = cfg.slip.slip_velocity;
         apply_int(kv, "slip_perturbation.slip_velocity", v);
         cfg.slip.slip_velocity = static_cast<int32_t>(v);
@@ -324,6 +330,23 @@ Config load_config(const std::string& path) {
     apply_int(kv, "slip_schedule.refused_retry_ms", cfg.slip_schedule.refused_retry_ms);
     apply_float(kv, "slip_schedule.max_speed_m_s", cfg.slip_schedule.max_speed_m_s);
     apply_float(kv, "slip_schedule.start_delay_s", cfg.slip_schedule.start_delay_s);
+
+    // Keyboard slip speed: m/s -> counts/s with the same geometry (and the
+    // same safety limit) as the schedule rows.
+    if (cfg.slip.slip_speed_m_s > 0.0f) {
+        const double counts_per_m = cfg.slip_schedule.counts_per_m();
+        if (counts_per_m <= 0.0) {
+            throw std::runtime_error(
+                "slip_perturbation.slip_speed_m_s needs slip_schedule.encoder_counts_per_rev, "
+                "gear_ratio and wheel_diameter_m (or counts_per_m) in the YAML");
+        }
+        if (cfg.slip.slip_speed_m_s > cfg.slip_schedule.max_speed_m_s) {
+            throw std::runtime_error(
+                "slip_perturbation.slip_speed_m_s " + std::to_string(cfg.slip.slip_speed_m_s) +
+                " is above slip_schedule.max_speed_m_s " + std::to_string(cfg.slip_schedule.max_speed_m_s));
+        }
+        cfg.slip.slip_velocity = static_cast<int32_t>(std::lround(cfg.slip.slip_speed_m_s * counts_per_m));
+    }
 
     apply_bool(kv, "logging.imu_data_log", cfg.log_imu);
     apply_bool(kv, "logging.gait_phase_log", cfg.log_gait);

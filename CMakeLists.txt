@@ -106,3 +106,19 @@ add_executable(slip_schedule_sim
   src/gait_fsm.cpp
   src/config.cpp
 )
+
+# Bench actuator-tracking test: timer-driven slip bursts, no IMU / gait FSM
+# (config/bench_tests.yaml, docs/bench_session.md).
+add_executable(wrlshoe_bench
+  src/main_bench.cpp
+  src/can_utils.cpp
+  src/canopen_utils.cpp
+  src/config.cpp
+  src/gait_fsm.cpp
+  src/data_logger.cpp
+  src/keyboard_input.cpp
+  src/send_can_command_to_elmo_node.cpp
+  src/read_can_malfunction_from_elmo_node.cpp
+)
+
+target_link_libraries(wrlshoe_bench pthread)

@@ -10,6 +10,8 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "motorized_shoe/can_utils.hpp"
 #include "motorized_shoe/canopen_utils.hpp"
@@ -82,6 +84,24 @@ public:
     // before the worker reaches the accel step of the initial bring-up.
     void set_slip_profile_acceleration(int32_t accel);
 
+    // Bench only (range test): change one drive's native SD ramp. Queues a
+    // re-init of that drive on the worker (Shutdown -> SD write + readback ->
+    // target 0 -> enable, ~0.5 s with the motor OFF, so only call it with the
+    // wheel at rest). The value also becomes the SD of any later init /
+    // re-enable of either drive. Returns false (nothing queued) when the drive
+    // is not ready, is faulted / disabled, or already has a job in flight.
+    bool request_ramp_change(const std::string& foot, int32_t sd);
+    // Outcome of the last request_ramp_change for `foot`: 0 = none / still
+    // running, +1 = the re-init ran, -1 = it threw. Reading a non-zero value
+    // clears it. Check sd_readback() and the statusword afterwards.
+    int take_ramp_result(const std::string& foot);
+    // Native SD read back at the drive's last init (counts/s^2); -1 = never
+    // read or the readback failed.
+    int64_t sd_readback(const std::string& foot) const;
+    // Drive limits read at the last init when Config::query_drive_limits is
+    // set, as (name, value text) pairs; empty value = could not be read.
+    std::vector<std::pair<std::string, std::string>> drive_limits(const std::string& foot) const;
+
     // Leave the drives safe at program exit: target velocity 0 then the
     // Shutdown controlword (motor off) on every initialized drive. Waits for
     // any in-flight worker job first. Call from the control thread after the
@@ -89,7 +109,7 @@ public:
     void stop_all_drives();
 
 private:
-    enum class JobType { Init = 1, Recover = 2, Reenable = 3 };
+    enum class JobType { Init = 1, Recover = 2, Reenable = 3, Ramp = 4 };
     struct Job {
         JobType type;
         int node_id;
@@ -127,6 +147,8 @@ private:
         // Completed-job notification for tick(): +type on success, -type on
         // failure, 0 = nothing new. tick() exchanges it back to 0.
         std::atomic<int> job_result{0};
+        std::atomic<int> ramp_result{0};         // see take_ramp_result()
+        std::atomic<int64_t> sd_readback{-1};    // written by the worker at init
     };
 
     FootState& state_for(const std::string& foot);
@@ -169,6 +191,9 @@ private:
     // Worker only: read the Elmo-native failure reason (MF) and last error
     // code (EC) over the 0x1023 OS-command interface and log them decoded.
     void log_elmo_failure_reason(int node_id);
+    // Worker only: read speed / current limits (Config::query_drive_limits).
+    void query_drive_limits(int node_id);
+    FootShared* shared_for_node(int node_id);
 
     DataBus& bus_;
     std::unique_ptr<CANSocket> can_socket_;
@@ -196,6 +221,10 @@ private:
     bool emergency_stop_applied_ = false;
     std::atomic<bool> suppress_gait_velocity_commands_{false};
     std::atomic<int32_t> slip_profile_acceleration_{0};
+    bool query_drive_limits_ = false;
+    mutable std::mutex limits_mutex_;
+    std::vector<std::pair<std::string, std::string>> left_limits_;
+    std::vector<std::pair<std::string, std::string>> right_limits_;
 
     // Worker thread + job queue.
     std::thread worker_;

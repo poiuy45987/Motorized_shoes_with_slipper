@@ -4,11 +4,12 @@
 //   * every slip ends delivered / missed / aborted / not run,
 //   * fired slips are at least min_gap_s apart,
 //   * no slip is requested from a node that is still busy,
-//   * nothing is requested while paused, nothing fires after the trial ends.
+//   * nothing is requested while paused, nothing fires after the trial ends
+//     (beyond the retry window of a slip already in progress then).
 //
 //   slip_schedule_sim <config.yaml> <schedule.csv> <trial> [--seed N]
 //       [--p-refuse P] [--p-cancel P] [--p-stand P] [--stride S]
-//       [--pause-at S --pause-for S] [--from-slip K] [--events out.csv]
+//       [--pause-at S --pause-for S] [--from-slip K] [--events out.csv] [--console]
 
 #include <algorithm>
 #include <cstdint>
@@ -148,7 +149,7 @@ private:
 int main(int argc, char* argv[]) {
     if (argc < 4) {
         std::cerr << "usage: slip_schedule_sim <config.yaml> <schedule.csv> <trial> [--seed N] [--p-refuse P]"
-                     " [--p-cancel P] [--p-stand P] [--stride S] [--pause-at S --pause-for S] [--from-slip K] [--events out.csv]\n";
+                     " [--p-cancel P] [--p-stand P] [--stride S] [--pause-at S --pause-for S] [--from-slip K] [--events out.csv] [--console]\n";
         return 2;
     }
     SimParams sp;
@@ -156,9 +157,12 @@ int main(int argc, char* argv[]) {
     double pause_at = -1.0, pause_for = 0.0;
     std::string events_path;
     int from_slip = 0;
-    for (int i = 4; i + 1 < argc; i += 2) {
+    bool show_console = false;
+    for (int i = 4; i < argc; ++i) {
         const std::string a = argv[i];
-        const std::string v = argv[i + 1];
+        if (a == "--console") { show_console = true; continue; }
+        if (i + 1 >= argc) { std::cerr << "missing value for " << a << '\n'; return 2; }
+        const std::string v = argv[++i];
         if (a == "--seed") seed = static_cast<unsigned>(std::stoul(v));
         else if (a == "--p-refuse") sp.p_refuse = std::stod(v);
         else if (a == "--p-cancel") sp.p_cancel = std::stod(v);
@@ -211,7 +215,7 @@ int main(int argc, char* argv[]) {
             left.tick(now, paused);
             right.tick(now, paused);
             const double trial_t = runner.start_offset_s() + (now - t0 - paused_ns) / 1e9;
-            if (left.starts.size() + right.starts.size() > before && trial_t > sched.trial_duration_s) {
+            if (left.starts.size() + right.starts.size() > before && trial_t > sched.trial_duration_s + p.retry_window_s + 2.0) {
                 ++fired_after_end;
             }
             last_trial_end_ns = now;
@@ -224,6 +228,7 @@ int main(int argc, char* argv[]) {
         double min_gap = 1e9;
         for (size_t i = 1; i < starts.size(); ++i) min_gap = std::min(min_gap, (starts[i] - starts[i - 1]) / 1e9);
 
+        if (show_console) std::cout << console.str();
         runner.print_summary(std::cout);
         // A pause stops the trial clock, so a wall-clock gap spanning it is longer, never shorter.
         const bool gap_ok = starts.size() < 2 || min_gap >= p.min_gap_s - 1e-3;

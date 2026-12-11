@@ -3,10 +3,16 @@
 #include <iostream>
 
 #include "motorized_shoe/imu_watchdog.hpp"
+#include "motorized_shoe/slip_burst.hpp"
 
 namespace motorized_shoe {
 
 namespace {
+// The burst a request delivers; the bench app builds the same struct.
+SlipBurst burst_of(const SlipPerturbationNode::Request& r) {
+    return SlipBurst{r.velocity, r.duration_ms};
+}
+
 StanceEstimatorConfig estimator_config(const SlipConfig& cfg) {
     StanceEstimatorConfig e;
     e.window = cfg.stance_est_window;
@@ -431,7 +437,7 @@ void SlipPerturbationNode::start_slip_now() {
         diag_pred_ns_ = est_pred_at_hs_ns_;
     }
     std::cout.flush();
-    cmd_node_.inject_velocity(cfg_.foot, velocity);
+    cmd_node_.inject_velocity(cfg_.foot, burst_setpoint(burst_of(current_), 0));
 }
 
 void SlipPerturbationNode::end_slip_now() {
@@ -441,7 +447,7 @@ void SlipPerturbationNode::end_slip_now() {
     // release_external_control) keeps the external-control flag set so the
     // gait-phase velocity map does not immediately re-spin the motor; the
     // operator resumes normal gait by toggling emergency stop ('s' then 'r').
-    cmd_node_.inject_velocity(cfg_.foot, 0);
+    cmd_node_.inject_velocity(cfg_.foot, burst_setpoint(burst_of(current_), current_.duration_ms));
 }
 
 }  // namespace motorized_shoe

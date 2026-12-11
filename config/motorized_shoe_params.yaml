@@ -231,12 +231,15 @@ elmo_config:
 slip_perturbation:
   enabled: true
   foot: "Right"
-  slip_velocity: 200000
+  # Slip speed at the wheel contact (m/s), converted to counts/s with the
+  # slip_schedule geometry below (1 m/s = 230,654 counts/s) and capped by
+  # slip_schedule.max_speed_m_s. Was slip_velocity: 200000 (counts/s) = 0.867 m/s.
+  slip_speed_m_s: 0.8
   slip_duration_ms: 300
   mode1_delay_after_hs_ms: 0
   # Mid stance: delay after foot-flat (ms). 0-250 always lands in the flat
   # phase (2026-09-22/23: heel-off >= 291 ms after FF); up to ~400 in 90 %.
-  mid_stance_delay_ms: 0
+  mid_stance_delay_ms: 450
   mid_stance_slip_direction: "forward"   # "forward" = posterior (-velocity), "backward" = anterior (+velocity); anterior/posterior also accepted
   # Late stance: delay after heel-off (ms). HO leaves ~100 ms (p10 60) before
   # lift-off and the drive needs 30-45 ms to reach speed, so keep this small.

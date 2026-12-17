@@ -1,0 +1,19 @@
+motorized_shoes_demo_app run
+started: 20261217_233842
+config: config/motorized_shoe_params.yaml
+assist mode: 3 (FF -> TO, Foot flat ~ Toe off    (mid + late stance))
+speed: 0.260 m/s (20.0 % of 1.3 m/s), commanded 59970 counts/s (230653.6 counts per m), direction anterior
+profile acceleration: 1000000 (elmo_config) counts/s^2
+max window length: 1500 ms
+log length: 62.45 s
+assist ON at: 4.146 s
+assist OFF at: 62.145 s
+run ended by: assist off (space)
+
+Per foot (windows = stances in which the wheel was driven):
+  Left : windows 30 (closed by TO 29, by another event 0, timeout 1, aborted 0), skipped 0, window length 920 +/- 137 ms
+  Right: windows 32 (closed by TO 31, by another event 0, timeout 1, aborted 0), skipped 0, window length 881 +/- 123 ms
+
+Files: *_log.csv = 1 kHz log of the existing apps (cmd_*_velocity shows the windows);
+       *_events.csv = gait events (gait_HS/FF/HO/TO, event_time_s = FSM event time)
+       and assist actions (assist_on/off, drive_start/stop/abort, skip), times in s of the log.

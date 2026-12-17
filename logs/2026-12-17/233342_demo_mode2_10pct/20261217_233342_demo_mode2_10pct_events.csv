@@ -1,0 +1,423 @@
+time_s,event_time_s,foot,event,detail
+2.0070,2.0070,Left,gait_RESET,count 1
+2.0070,2.0070,Right,gait_RESET,count 1
+4.0160,4.0160,Right,gait_RESET,count 2
+4.0200,4.0200,Left,gait_RESET,count 2
+6.0240,6.0240,Right,gait_RESET,count 3
+6.0320,6.0320,Left,gait_RESET,count 3
+6.3010,,Both,assist_on,HS->HO velocity 29985
+8.0320,8.0320,Right,gait_RESET,count 4
+8.0450,8.0450,Left,gait_RESET,count 4
+10.0410,10.0410,Right,gait_RESET,count 5
+10.0580,10.0580,Left,gait_RESET,count 5
+10.5400,10.4700,Right,gait_TO,count 6
+11.1390,11.1390,Left,gait_TO,count 6
+11.3090,11.3090,Right,gait_RESET,count 7
+11.6900,11.6900,Left,gait_HS,count 7
+11.6900,,Left,drive_start,HS
+11.9090,11.9090,Right,gait_TO,count 8
+11.9200,11.8800,Left,gait_FF,count 8
+12.3190,12.3190,Right,gait_HS,count 9
+12.3190,,Right,drive_start,HS
+12.4290,12.4190,Right,gait_FF,count 10
+12.4510,12.4510,Left,gait_HO,count 9
+12.4510,,Left,drive_stop,end HO after 761 ms
+12.5510,12.5510,Left,gait_TO,count 10
+12.9820,12.9820,Left,gait_HS,count 11
+12.9820,,Left,drive_start,HS
+12.9980,12.9980,Right,gait_HO,count 11
+12.9980,,Right,drive_stop,end HO after 679 ms
+13.0820,13.0620,Left,gait_FF,count 12
+13.1680,13.1680,Right,gait_TO,count 12
+13.6180,13.6180,Right,gait_HS,count 13
+13.6180,,Right,drive_start,HS
+13.6720,13.6720,Left,gait_HO,count 13
+13.6720,,Left,drive_stop,end HO after 690 ms
+13.7930,13.7930,Left,gait_TO,count 14
+13.8070,13.7970,Right,gait_FF,count 14
+13.9180,,Right,drive_abort,IMU stale / not received
+14.2660,14.2660,Left,gait_HS,count 15
+14.2660,,Left,drive_start,HS
+14.3090,14.3090,Right,gait_HO,count 15
+14.3860,14.3660,Left,gait_FF,count 16
+14.4600,14.4600,Right,gait_TO,count 16
+14.9090,14.9090,Right,gait_HS,count 17
+14.9090,,Right,drive_start,HS
+14.9870,14.9870,Left,gait_HO,count 17
+14.9870,,Left,drive_stop,end HO after 721 ms
+15.1070,15.1070,Left,gait_TO,count 18
+15.1090,15.0990,Right,gait_FF,count 18
+15.5780,15.5780,Left,gait_HS,count 19
+15.5780,,Left,drive_start,HS
+15.6080,15.6080,Right,gait_HO,count 19
+15.6080,,Right,drive_stop,end HO after 699 ms
+15.7580,15.7580,Right,gait_TO,count 20
+15.7980,15.7880,Left,gait_FF,count 20
+16.3380,16.3380,Right,gait_HS,count 21
+16.3380,,Right,drive_start,HS
+16.4290,16.4290,Left,gait_HO,count 21
+16.4290,,Left,drive_stop,end HO after 851 ms
+16.4780,16.4680,Right,gait_FF,count 22
+16.5190,16.5190,Left,gait_TO,count 22
+16.9470,16.9470,Right,gait_HO,count 23
+16.9470,,Right,drive_stop,end HO after 609 ms
+16.9590,16.9590,Left,gait_HS,count 23
+16.9590,,Left,drive_start,HS
+17.1600,17.1500,Left,gait_FF,count 24
+17.2770,17.1670,Right,gait_TO,count 24
+17.7470,17.7470,Right,gait_HS,count 25
+17.7470,,Right,drive_start,HS
+17.8100,17.8100,Left,gait_HO,count 25
+17.8100,,Left,drive_stop,end HO after 851 ms
+17.9010,17.9010,Left,gait_TO,count 26
+17.9160,17.9070,Right,gait_FF,count 26
+18.3510,18.3510,Left,gait_HS,count 27
+18.3510,,Left,drive_start,HS
+18.4060,18.4060,Right,gait_HO,count 27
+18.4060,,Right,drive_stop,end HO after 659 ms
+18.5510,18.5310,Left,gait_FF,count 28
+18.6360,18.6360,Right,gait_TO,count 28
+19.0660,19.0660,Right,gait_HS,count 29
+19.0660,,Right,drive_start,HS
+19.1920,19.1920,Left,gait_HO,count 29
+19.1920,,Left,drive_stop,end HO after 841 ms
+19.2260,19.2060,Right,gait_FF,count 30
+19.2830,19.2830,Left,gait_TO,count 30
+19.7030,19.7030,Left,gait_HS,count 31
+19.7030,,Left,drive_start,HS
+19.7930,19.7530,Left,gait_FF,count 32
+19.8150,19.8150,Right,gait_HO,count 31
+19.8150,,Right,drive_stop,end HO after 749 ms
+19.9840,19.9840,Right,gait_TO,count 32
+20.4940,20.4940,Right,gait_HS,count 33
+20.4940,,Right,drive_start,HS
+20.5840,20.5840,Left,gait_HO,count 33
+20.5840,,Left,drive_stop,end HO after 881 ms
+20.6440,20.6340,Right,gait_FF,count 34
+20.6540,20.6540,Left,gait_TO,count 34
+21.1550,21.1550,Left,gait_HS,count 35
+21.1550,,Left,drive_start,HS
+21.1740,21.1740,Right,gait_HO,count 35
+21.1740,,Right,drive_stop,end HO after 680 ms
+21.3550,21.3350,Left,gait_FF,count 36
+21.4840,21.3840,Right,gait_TO,count 36
+21.9830,21.9830,Right,gait_HS,count 37
+21.9830,,Right,drive_start,HS
+22.0360,22.0360,Left,gait_HO,count 37
+22.0360,,Left,drive_stop,end HO after 881 ms
+22.1770,22.1770,Left,gait_TO,count 38
+22.1830,22.1730,Right,gait_FF,count 38
+22.6570,22.6570,Left,gait_HS,count 39
+22.6570,,Left,drive_start,HS
+22.7130,22.7130,Right,gait_HO,count 39
+22.7130,,Right,drive_stop,end HO after 730 ms
+22.8670,22.8470,Left,gait_FF,count 40
+22.9420,22.9420,Right,gait_TO,count 40
+23.4430,23.4430,Right,gait_HS,count 41
+23.4430,,Right,drive_start,HS
+23.4980,23.4980,Left,gait_HO,count 41
+23.4980,,Left,drive_stop,end HO after 841 ms
+23.6080,23.6080,Left,gait_TO,count 42
+23.6320,23.6110,Right,gait_FF,count 42
+24.0710,24.0710,Right,gait_HO,count 43
+24.0710,,Right,drive_stop,end HO after 628 ms
+24.1190,24.1190,Left,gait_HS,count 43
+24.1190,,Left,drive_start,HS
+24.2790,24.2690,Left,gait_FF,count 44
+24.3510,24.3510,Right,gait_TO,count 44
+24.7810,24.7810,Right,gait_HS,count 45
+24.7810,,Right,drive_start,HS
+24.9000,24.9000,Left,gait_HO,count 45
+24.9000,,Left,drive_stop,end HO after 781 ms
+24.9910,24.9810,Right,gait_FF,count 46
+25.0000,25.0000,Left,gait_TO,count 46
+25.4600,25.4600,Right,gait_HO,count 47
+25.4600,,Right,drive_stop,end HO after 679 ms
+25.4710,25.4710,Left,gait_HS,count 47
+25.4710,,Left,drive_start,HS
+25.6610,25.6510,Left,gait_FF,count 48
+25.7200,25.7200,Right,gait_TO,count 48
+26.2300,26.2300,Right,gait_HS,count 49
+26.2300,,Right,drive_start,HS
+26.2520,26.2520,Left,gait_HO,count 49
+26.2520,,Left,drive_stop,end HO after 781 ms
+26.3620,26.3620,Left,gait_TO,count 50
+26.3790,26.3490,Right,gait_FF,count 50
+26.8290,26.8290,Right,gait_HO,count 51
+26.8290,,Right,drive_stop,end HO after 599 ms
+26.8520,26.8520,Left,gait_HS,count 51
+26.8520,,Left,drive_start,HS
+27.0530,27.0430,Left,gait_FF,count 52
+27.0890,27.0890,Right,gait_TO,count 52
+27.5180,27.5180,Right,gait_HS,count 53
+27.5180,,Right,drive_start,HS
+27.6330,27.6330,Left,gait_HO,count 53
+27.6330,,Left,drive_stop,end HO after 781 ms
+27.7380,27.7080,Right,gait_FF,count 54
+27.7430,27.7430,Left,gait_TO,count 54
+28.3240,28.3240,Left,gait_HS,count 55
+28.3240,,Left,drive_start,HS
+28.3380,28.3380,Right,gait_HO,count 55
+28.3380,,Right,drive_stop,end HO after 820 ms
+28.4540,28.4440,Left,gait_FF,count 56
+28.5270,28.5270,Right,gait_TO,count 56
+29.0270,29.0270,Right,gait_HS,count 57
+29.0270,,Right,drive_start,HS
+29.1350,29.1350,Left,gait_HO,count 57
+29.1350,,Left,drive_stop,end HO after 811 ms
+29.1970,29.1870,Right,gait_FF,count 58
+29.2560,29.2560,Left,gait_TO,count 58
+29.7660,29.7660,Right,gait_HO,count 59
+29.7660,,Right,drive_stop,end HO after 739 ms
+29.7960,29.7960,Left,gait_HS,count 59
+29.7960,,Left,drive_start,HS
+29.9460,29.9360,Left,gait_FF,count 60
+30.0360,30.0360,Right,gait_TO,count 60
+30.5560,30.5560,Right,gait_HS,count 61
+30.5560,,Right,drive_start,HS
+30.6370,30.6370,Left,gait_HO,count 61
+30.6370,,Left,drive_stop,end HO after 841 ms
+30.7280,30.7280,Left,gait_TO,count 62
+30.7460,30.7360,Right,gait_FF,count 62
+31.1980,31.1980,Left,gait_HS,count 63
+31.1980,,Left,drive_start,HS
+31.2950,31.2950,Right,gait_HO,count 63
+31.2950,,Right,drive_stop,end HO after 739 ms
+31.3780,31.3680,Left,gait_FF,count 64
+31.4950,31.4950,Right,gait_TO,count 64
+31.9750,31.9750,Right,gait_HS,count 65
+31.9750,,Right,drive_start,HS
+32.0790,32.0790,Left,gait_HO,count 65
+32.0790,,Left,drive_stop,end HO after 881 ms
+32.1590,32.1590,Left,gait_TO,count 66
+32.1650,32.1540,Right,gait_FF,count 66
+32.6300,32.6300,Left,gait_HS,count 67
+32.6300,,Left,drive_start,HS
+32.6440,32.6440,Right,gait_HO,count 67
+32.6440,,Right,drive_stop,end HO after 669 ms
+32.7900,32.7800,Left,gait_FF,count 68
+32.8840,32.8840,Right,gait_TO,count 68
+33.3830,33.3830,Right,gait_HS,count 69
+33.3830,,Right,drive_start,HS
+33.4110,33.4110,Left,gait_HO,count 69
+33.4110,,Left,drive_stop,end HO after 781 ms
+33.5210,33.5210,Left,gait_TO,count 70
+33.5230,33.5140,Right,gait_FF,count 70
+34.0130,34.0130,Right,gait_HO,count 71
+34.0130,,Right,drive_stop,end HO after 630 ms
+34.0220,34.0220,Left,gait_HS,count 71
+34.0220,,Left,drive_start,HS
+34.2320,34.2220,Left,gait_FF,count 72
+34.3130,34.3130,Right,gait_TO,count 72
+34.8230,34.8230,Right,gait_HS,count 73
+34.8230,,Right,drive_start,HS
+34.8830,34.8830,Left,gait_HO,count 73
+34.8830,,Left,drive_stop,end HO after 861 ms
+34.9730,34.9730,Left,gait_TO,count 74
+34.9820,34.9720,Right,gait_FF,count 74
+35.4640,35.4640,Left,gait_HS,count 75
+35.4640,,Left,drive_start,HS
+35.4920,35.4920,Right,gait_HO,count 75
+35.4920,,Right,drive_stop,end HO after 669 ms
+35.6940,35.6840,Left,gait_FF,count 76
+35.7410,35.7410,Right,gait_TO,count 76
+36.2310,36.2310,Right,gait_HS,count 77
+36.2310,,Right,drive_start,HS
+36.3250,36.3250,Left,gait_HO,count 77
+36.3250,,Left,drive_stop,end HO after 861 ms
+36.4250,36.4250,Left,gait_TO,count 78
+36.4410,36.4210,Right,gait_FF,count 78
+36.9860,36.9860,Left,gait_HS,count 79
+36.9860,,Left,drive_start,HS
+37.0000,37.0000,Right,gait_HO,count 79
+37.0000,,Right,drive_stop,end HO after 769 ms
+37.2060,37.1960,Left,gait_FF,count 80
+37.2700,37.2700,Right,gait_TO,count 80
+37.6800,37.6800,Right,gait_HS,count 81
+37.6800,,Right,drive_start,HS
+37.8370,37.8370,Left,gait_HO,count 81
+37.8370,,Left,drive_stop,end HO after 851 ms
+37.8590,37.8500,Right,gait_FF,count 82
+37.9070,37.9070,Left,gait_TO,count 82
+38.3300,38.3300,Right,gait_HO,count 83
+38.3300,,Right,drive_stop,end HO after 650 ms
+38.4680,38.4680,Left,gait_HS,count 83
+38.4680,,Left,drive_start,HS
+38.5980,38.5580,Left,gait_FF,count 84
+38.6190,38.6190,Right,gait_TO,count 84
+38.8780,38.8780,Left,gait_HO,count 85
+38.8780,,Left,drive_stop,end HO after 410 ms
+39.1290,39.1290,Right,gait_HS,count 85
+39.1290,,Right,drive_start,HS
+39.2490,39.2490,Left,gait_TO,count 86
+39.2580,39.2190,Right,gait_FF,count 86
+39.7390,39.7390,Left,gait_HS,count 87
+39.7390,,Left,drive_start,HS
+39.8080,39.8080,Right,gait_HO,count 87
+39.8080,,Right,drive_stop,end HO after 679 ms
+39.9090,39.8990,Left,gait_FF,count 88
+39.9880,39.9880,Right,gait_TO,count 88
+40.4870,40.4870,Right,gait_HS,count 89
+40.4870,,Right,drive_start,HS
+40.5400,40.5400,Left,gait_HO,count 89
+40.5400,,Left,drive_stop,end HO after 801 ms
+40.6270,40.6170,Right,gait_FF,count 90
+40.6500,40.6500,Left,gait_TO,count 90
+41.1410,41.1410,Left,gait_HS,count 91
+41.1410,,Left,drive_start,HS
+41.1770,41.1770,Right,gait_HO,count 91
+41.1770,,Right,drive_stop,end HO after 690 ms
+41.3320,41.3110,Left,gait_FF,count 92
+41.4370,41.4370,Right,gait_TO,count 92
+41.9260,41.9260,Right,gait_HS,count 93
+41.9260,,Right,drive_start,HS
+41.9920,41.9920,Left,gait_HO,count 93
+41.9920,,Left,drive_stop,end HO after 851 ms
+42.0760,42.0670,Right,gait_FF,count 94
+42.1130,42.1130,Left,gait_TO,count 94
+42.5730,42.5730,Left,gait_HS,count 95
+42.5730,,Left,drive_start,HS
+42.6150,42.6150,Right,gait_HO,count 95
+42.6150,,Right,drive_stop,end HO after 689 ms
+42.7830,42.7730,Left,gait_FF,count 96
+42.8760,42.8760,Right,gait_TO,count 96
+43.3950,43.3950,Right,gait_HS,count 97
+43.3950,,Right,drive_start,HS
+43.4840,43.4840,Left,gait_HO,count 97
+43.4840,,Left,drive_stop,end HO after 911 ms
+43.5050,43.4950,Right,gait_FF,count 98
+43.5740,43.5740,Left,gait_TO,count 98
+44.0350,44.0350,Left,gait_HS,count 99
+44.0350,,Left,drive_start,HS
+44.1140,44.1140,Right,gait_HO,count 99
+44.1140,,Right,drive_stop,end HO after 719 ms
+44.2650,44.2350,Left,gait_FF,count 100
+44.3640,44.3640,Right,gait_TO,count 100
+44.9050,44.9050,Right,gait_HS,count 101
+44.9050,,Right,drive_start,HS
+44.9660,44.9660,Left,gait_HO,count 101
+44.9660,,Left,drive_stop,end HO after 931 ms
+45.0840,45.0730,Right,gait_FF,count 102
+45.0860,45.0860,Left,gait_TO,count 102
+45.5470,45.5470,Left,gait_HS,count 103
+45.5470,,Left,drive_start,HS
+45.5830,45.5830,Right,gait_HO,count 103
+45.5830,,Right,drive_stop,end HO after 678 ms
+45.6970,45.6870,Left,gait_FF,count 104
+45.7930,45.7930,Right,gait_TO,count 104
+46.2630,46.2630,Right,gait_HS,count 105
+46.2630,,Right,drive_start,HS
+46.3180,46.3180,Left,gait_HO,count 105
+46.3180,,Left,drive_stop,end HO after 771 ms
+46.4280,46.4280,Left,gait_TO,count 106
+46.4630,46.4230,Right,gait_FF,count 106
+46.9020,46.9020,Right,gait_HO,count 107
+46.9020,,Right,drive_stop,end HO after 639 ms
+46.9590,46.9590,Left,gait_HS,count 107
+46.9590,,Left,drive_start,HS
+47.1490,47.1390,Left,gait_FF,count 108
+47.2120,47.2120,Right,gait_TO,count 108
+47.7010,47.7010,Right,gait_HS,count 109
+47.7010,,Right,drive_start,HS
+47.7700,47.7700,Left,gait_HO,count 109
+47.7700,,Left,drive_stop,end HO after 811 ms
+47.8410,47.8320,Right,gait_FF,count 110
+47.8700,47.8700,Left,gait_TO,count 110
+48.3110,48.3110,Right,gait_HO,count 111
+48.3110,,Right,drive_stop,end HO after 610 ms
+48.3310,48.3310,Left,gait_HS,count 111
+48.3310,,Left,drive_start,HS
+48.5210,48.5110,Left,gait_FF,count 112
+48.6010,48.6010,Right,gait_TO,count 112
+49.0800,49.0800,Right,gait_HS,count 113
+49.0800,,Right,drive_start,HS
+49.1020,49.1020,Left,gait_HO,count 113
+49.1020,,Left,drive_stop,end HO after 771 ms
+49.1800,49.1700,Right,gait_FF,count 114
+49.2020,49.2020,Left,gait_TO,count 114
+49.6300,49.6300,Right,gait_HO,count 115
+49.6300,,Right,drive_stop,end HO after 550 ms
+49.6920,49.6920,Left,gait_HS,count 115
+49.6920,,Left,drive_start,HS
+49.9130,49.8920,Left,gait_FF,count 116
+49.9290,49.9290,Right,gait_TO,count 116
+50.3190,50.3190,Right,gait_HS,count 117
+50.3190,,Right,drive_start,HS
+50.5030,50.5030,Left,gait_HO,count 117
+50.5030,,Left,drive_stop,end HO after 811 ms
+50.5590,50.5290,Right,gait_FF,count 118
+50.5830,50.5830,Left,gait_TO,count 118
+51.0290,51.0290,Right,gait_HO,count 119
+51.0290,,Right,drive_stop,end HO after 710 ms
+51.0440,51.0440,Left,gait_HS,count 119
+51.0440,,Left,drive_start,HS
+51.2350,51.2240,Left,gait_FF,count 120
+51.3080,51.3080,Right,gait_TO,count 120
+51.7180,51.7180,Right,gait_HS,count 121
+51.7180,,Right,drive_start,HS
+51.8550,51.8550,Left,gait_HO,count 121
+51.8550,,Left,drive_stop,end HO after 811 ms
+51.8980,51.8780,Right,gait_FF,count 122
+51.9360,51.9360,Left,gait_TO,count 122
+52.3970,52.3970,Right,gait_HO,count 123
+52.3970,,Right,drive_stop,end HO after 679 ms
+52.4960,52.4960,Left,gait_HS,count 123
+52.4960,,Left,drive_start,HS
+52.5960,52.5860,Left,gait_FF,count 124
+52.6780,52.6780,Right,gait_TO,count 124
+53.1970,53.1970,Right,gait_HS,count 125
+53.1970,,Right,drive_start,HS
+53.2270,53.2270,Left,gait_HO,count 125
+53.2270,,Left,drive_stop,end HO after 731 ms
+53.3570,53.3570,Left,gait_TO,count 126
+53.3670,53.3570,Right,gait_FF,count 126
+53.8480,53.8480,Left,gait_HS,count 127
+53.8480,,Left,drive_start,HS
+53.8570,53.8570,Right,gait_HO,count 127
+53.8570,,Right,drive_stop,end HO after 660 ms
+54.0880,54.0780,Left,gait_FF,count 128
+54.1460,54.1460,Right,gait_TO,count 128
+54.6350,54.6350,Right,gait_HS,count 129
+54.6350,,Right,drive_start,HS
+54.6890,54.6890,Left,gait_HO,count 129
+54.6890,,Left,drive_stop,end HO after 841 ms
+54.7860,54.7750,Right,gait_FF,count 130
+54.8090,54.8090,Left,gait_TO,count 130
+55.3000,55.3000,Left,gait_HS,count 131
+55.3000,,Left,drive_start,HS
+55.3050,55.3050,Right,gait_HO,count 131
+55.3050,,Right,drive_stop,end HO after 670 ms
+55.4800,55.4700,Left,gait_FF,count 132
+55.5550,55.5550,Right,gait_TO,count 132
+56.0740,56.0740,Right,gait_HS,count 133
+56.0740,,Right,drive_start,HS
+56.1010,56.1010,Left,gait_HO,count 133
+56.1010,,Left,drive_stop,end HO after 801 ms
+56.1940,56.1840,Right,gait_FF,count 134
+56.2210,56.2210,Left,gait_TO,count 134
+56.6610,56.6610,Left,gait_HS,count 135
+56.6610,,Left,drive_start,HS
+56.6740,56.6740,Right,gait_HO,count 135
+56.6740,,Right,drive_stop,end HO after 600 ms
+56.8920,56.8820,Left,gait_FF,count 136
+56.9840,56.9840,Right,gait_TO,count 136
+57.4340,57.4340,Right,gait_HS,count 137
+57.4340,,Right,drive_start,HS
+57.5420,57.5420,Left,gait_HO,count 137
+57.5420,,Left,drive_stop,end HO after 881 ms
+57.5830,57.5730,Right,gait_FF,count 138
+57.6530,57.6530,Left,gait_TO,count 138
+58.1540,58.1540,Left,gait_HS,count 139
+58.1540,,Left,drive_start,HS
+58.2930,58.2840,Left,gait_FF,count 140
+58.3430,58.3430,Right,gait_HO,count 139
+58.3430,,Right,drive_stop,end HO after 909 ms
+58.5120,58.5120,Right,gait_TO,count 140
+58.8720,58.8720,Right,gait_HS,count 141
+58.8720,,Right,drive_start,HS
+58.9520,58.9320,Right,gait_FF,count 142
+59.6550,,Left,drive_stop,timeout 1500 ms after 1501 ms
+60.3730,,Right,drive_stop,timeout 1500 ms after 1501 ms
+60.3960,60.3960,Left,gait_RESET,count 141
+61.0300,61.0300,Right,gait_RESET,count 143
+61.0520,,Both,assist_off,assist off (space)

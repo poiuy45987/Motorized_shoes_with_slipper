@@ -78,6 +78,80 @@ controller drops to ERROR-PASSIVE and the app prints
 Check with `ip -details -statistics link show can0`: state must be
 ERROR-ACTIVE and RX/TX packets must count up.
 
+## Assist demo (`motorized_shoes_demo_app`)
+
+Interactive demo, meant to be driven over SSH: both wheels turn at a fixed speed
+during one window of every stance. Source `scripts/motorized_shoes_demo.cpp`;
+it reuses the nodes in `src/` unchanged and is not part of CMake.
+
+| Mode | Window | Stance part |
+|---|---|---|
+| 1 | FF -> HO | mid |
+| 2 | HS -> HO | early + mid |
+| 3 | FF -> TO | mid + late |
+| 4 | HS -> TO | whole |
+| 5 | ON -> OFF | continuous: whole gait cycle (stance + swing) |
+
+Speed presets: 5 / 10 / 20 / 30 % of 1.3 m/s, or a value typed in (m/s or `%`;
+above 30 % asks for confirmation). The modes need
+`gait_detection.hs_contact_detection: true` and `gait_detection.stance_events.enabled: true`.
+
+```bash
+./scripts/build_motorized_shoes_demo.sh   # -> build/motorized_shoes_demo_app
+./scripts/can_up.sh
+tmux new -s demo                          # a dropped SSH connection then keeps the run alive
+sudo ./build/motorized_shoes_demo_app     # from the repo root (finds config/, writes logs/)
+```
+
+1. Menu: `1` run with the current settings, `2` assist mode, `3` wheel speed, `q` quit.
+2. Run: the drives initialise and logging starts at once. When the console prints
+   that it is ready, press **Space** = assist ON. From the next start event of the
+   mode, each foot's wheel turns until the mode's end event.
+3. **Space** again = assist OFF: the run ends (300 ms more of log after the stop),
+   both drives get velocity 0 + Shutdown. `s` = emergency stop and end, `q` = end
+   without e-stop. Ctrl-C or a dropped SSH connection also ends the run safely.
+4. Save: type a folder name and a file name (Enter = default, `-` = discard). The files go to
+   `logs/<YYYY-MM-DD>/<folder>/<file>_log.csv`, `_events.csv`, `_summary.txt`, the date folder
+   being the day of the run; then back to the menu. Defaults: folder
+   `<HHMMSS>_demo_mode<N>_<pct>pct`, file `<YYYYMMDD_HHMMSS>_demo_mode<N>_<pct>pct` (the date
+   stays in the file names). A typed folder name is also the default file name.
+
+   ```
+   logs/2026-12-11/170537_demo_mode1_10pct/20261211_170537_demo_mode1_10pct_log.csv
+   ```
+
+Mode 5 drives both wheels from assist ON until assist OFF without looking at gait
+events (they are still logged) and without the `--max-on-ms` limit. A stale IMU
+does not stop it, since the IMU times nothing in this mode. A drive fault or the
+e-stop stops the wheel, and it stays stopped until OFF (it never restarts by itself).
+
+In modes 1-4 a window also closes early, and the console says why, when:
+- another stance boundary comes first (TO, HS, swing or FSM reset), so a missed end
+  event never leaves a wheel running into the next step;
+- it has lasted `--max-on-ms` (default 1500 ms);
+- the foot's IMU is stale (`imu_stale_ms`, 100 ms), its drive is not in
+  Operation Enabled or stops answering, or the e-stop is on. This is an abort: the
+  wheel gets 0 and waits for the next start event.
+
+`_events.csv` has one row per gait event (`gait_HS` ...), `drive_start`,
+`drive_stop` (with the reason and window length), `drive_abort`, `skip` (start
+event while the foot was not ready) and `assist_on` / `assist_off`.
+`_summary.txt` counts the windows per foot by how they ended. Plot a run with
+`python tools/gait_analysis.py` (see `tools/README.md`).
+
+Options (mode and speed are only the starting values; the menu changes them):
+
+| Option | Default |
+|---|---|
+| `--mode 1-5` | 1 |
+| `--speed-pct <pct>` / `--speed <m/s>` | 5 % |
+| `--direction anterior\|posterior` | anterior (+velocity) |
+| `--max-on-ms <ms>` | 1500 |
+| `--accel <counts/s^2>` | 0 = YAML `elmo_config.profile_acceleration` |
+| `--config <yaml>` / `--log-dir <dir>` | `config/motorized_shoe_params.yaml` / `logs` |
+
+The app needs an interactive terminal (single-key control): use `ssh -t` or tmux.
+
 ## Notes
 
 - CAN interfaces must be up before running (`can0` for ELMO, `can1` for IMU).
@@ -165,12 +239,7 @@ ERROR-ACTIVE and RX/TX packets must count up.
   Foot-flat (FF) and heel-off (HO) are events from the gait FSM
   (`gait_detection.stance_events`, contact HS mode only). The stance estimator no
   longer schedules slips; it prints its prediction next to the measured stance.
-  Replay: `docs/stance_phase_slips_replay_2026-09-29.txt`. Since 2026-10-29 FF
-  fires 20 ms into the flat phase after a seen forefoot slap (`ff_slap_min`,
-  50 ms without one) and is stamped at the start of the flat phase, so
-  `mid_stance_delay_ms` counts from flat; `ff_slap_min: 0` restores the old
-  detection. HO is not tested until `ho_min_after_ff_ms` (200) after FF: sooner
-  ones were in early stance, not at push-off. Replay: `docs/ff_slap_detection_replay_2026-10-29.txt`.
+  Replay: `docs/stance_phase_slips_replay_2026-09-29.txt`.
 - Scheduled slip experiments (`motorized_shoe_schedule_app`): runs one trial of a
   randomized schedule made with `tools/slip_schedule_planner.html` (open it in a
   browser, **Download CSV**). Each row gives foot, type (Early/Mid/Late = the
@@ -182,9 +251,8 @@ ERROR-ACTIVE and RX/TX packets must count up.
   or `5 FF+0 anterior Mid 500ms` (exported as `duration_ms`; blank = YAML
   `slip_duration_ms`), and splits every condition between two feet with equal
   totals per foot. Catch blocks can be a fixed number per trial with their own
-  length (preset "wrlShoe protocol 2026-10-29": 55 slips, 5 trials x 11, 90 s slip
-  blocks, 2 x 60 s catch, 11 min trials; "... short blocks": same slips, 60 s blocks,
-  1 catch, 7 min trials). An odd number of slips in a trial puts one slip alone
+  length (preset "wrlShoe protocol 2026-10-16": 55 slips, 5 trials x 11, 90 s slip
+  blocks, 2 x 60 s catch). An odd number of slips in a trial puts one slip alone
   in a randomly chosen slip block. Set the m/s -> counts/s
   geometry in `slip_schedule:` first. Check a schedule without hardware, then run:
 
@@ -195,8 +263,7 @@ ERROR-ACTIVE and RX/TX packets must count up.
 
   The trial clock starts by itself 15 s (`slip_schedule.start_delay_s`) after
   every drive the schedule uses is locked; a drive dropping out or `s` before
-  then restarts the countdown. During the trial the console counts down to each
-  slip (60/30/20/10/5/3/2/1 s before it arms). Keys: `s` stops the motors and pauses the clock,
+  then restarts the countdown. Keys: `s` stops the motors and pauses the clock,
   `r` resumes, `q` quits. The minimum gap is enforced between slips that actually
   fired; a slip that cannot be delivered is retried for `retry_window_s`, then
   recorded as missed; a burst cut short by a fault or e-stop is recorded as

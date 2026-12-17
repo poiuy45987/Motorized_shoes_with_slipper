@@ -1,0 +1,15 @@
+clean strides: 3508
+2026-10-10 Left: n=1351 cycle   +1272 (p10 +1191, p90 +1371)  FF    +160 (p10  +130, p90  +191)  HO    +711 (p10  +650, p90  +791)  TO    +851 (p10  +771, p90  +951)  ms after HS
+2026-10-10 Right: n=1346 cycle   +1270 (p10 +1179, p90 +1370)  FF    +170 (p10  +139, p90  +226)  HO    +699 (p10  +629, p90  +780)  TO    +830 (p10  +769, p90  +909)  ms after HS
+2026-10-12 Left: n=408 cycle   +1291 (p10 +1202, p90 +1372)  FF    +160 (p10  +130, p90  +191)  HO    +711 (p10  +641, p90  +771)  TO    +851 (p10  +790, p90  +921)  ms after HS
+2026-10-12 Right: n=403 cycle   +1288 (p10 +1205, p90 +1379)  FF    +170 (p10  +140, p90  +220)  HO    +679 (p10  +600, p90  +760)  TO    +828 (p10  +764, p90  +899)  ms after HS
+d_hs_proxy             +79 (p10   +20, p90  +140) ms
+d_hs_zero              -16 (p10   -75, p90    +1) ms
+d_hs_peak             +200 (p10  +141, p90  +261) ms
+d_ff_onset             +40 (p10   +39, p90   +40) ms
+d_ho_zero              +24 (p10   +19, p90   +30) ms
+d_to_trough            -40 (p10   -60, p90   +20) ms
+d_tostamp_trough       -40 (p10   -60, p90   +10) ms
+hs_gyro at detection  median 0.60 rad/s; swing peak 3.49 rad/s
+HS trigger: drop 3478  zero 30
+TO detector: inflection 3277  trough 231

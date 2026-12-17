@@ -7,6 +7,8 @@
 //   2  HS -> HO   heel strike ~ heel off      (early + mid stance)
 //   3  FF -> TO   foot flat ~ toe off         (mid + late stance)
 //   4  HS -> TO   heel strike ~ toe off       (whole stance)
+//   5  ON -> OFF  continuous: wheels turn the whole time from assist ON to
+//                 assist OFF (stance and swing), gait events are only logged
 //
 // Speed presets are 5 / 10 / 20 / 30 % of 1.3 m/s, or any value typed in.
 //
@@ -28,8 +30,9 @@
 //   sudo ./build/motorized_shoes_demo_app [options]
 // Options:
 //   --config <yaml>          default config/motorized_shoe_params.yaml
-//   --log-dir <dir>          default logs
-//   --mode <1-4>             default assist mode (1)
+//   --log-dir <dir>          default logs; a run is saved in
+//                            <dir>/YYYY-MM-DD/HHMMSS_demo_mode<N>_<speed>/
+//   --mode <1-5>             default assist mode (1)
 //   --speed-pct <pct>        default speed, % of 1.3 m/s (5)
 //   --speed <m/s>            default speed in m/s (overrides --speed-pct)
 //   --direction anterior|posterior
@@ -111,16 +114,19 @@ struct AssistMode {
     const char* start;   // gait event that opens the window
     const char* end;     // gait event that closes it
     const char* label;
+    bool continuous;     // true: one window from assist ON to OFF, no gait events
 };
 
 constexpr AssistMode kModes[] = {
-    {1, "FF", "HO", "Foot flat ~ Heel off   (mid stance)"},
-    {2, "HS", "HO", "Heel strike ~ Heel off (early + mid stance)"},
-    {3, "FF", "TO", "Foot flat ~ Toe off    (mid + late stance)"},
-    {4, "HS", "TO", "Heel strike ~ Toe off  (whole stance)"},
+    {1, "FF", "HO", "Foot flat ~ Heel off   (mid stance)", false},
+    {2, "HS", "HO", "Heel strike ~ Heel off (early + mid stance)", false},
+    {3, "FF", "TO", "Foot flat ~ Toe off    (mid + late stance)", false},
+    {4, "HS", "TO", "Heel strike ~ Toe off  (whole stance)", false},
+    {5, "ON", "OFF", "Continuous            (whole gait cycle, from assist ON to OFF)", true},
 };
+constexpr int kModeCount = static_cast<int>(sizeof(kModes) / sizeof(kModes[0]));
 
-const AssistMode& mode_info(int id) { return kModes[(id >= 1 && id <= 4) ? id - 1 : 0]; }
+const AssistMode& mode_info(int id) { return kModes[(id >= 1 && id <= kModeCount) ? id - 1 : 0]; }
 
 struct Settings {
     int mode = 1;
@@ -242,12 +248,18 @@ public:
         for (Foot& f : feet_) f.state = State::Waiting;   // first window = next start event
         write(now, 0, "Both", "assist_on", std::string(mode_.start) + "->" + mode_.end +
                                                  " velocity " + std::to_string(velocity_));
+        if (mode_.continuous) {   // mode 5: both wheels start now and run until OFF
+            for (Foot& f : feet_) open_window(f, now, "assist on");
+        }
     }
 
     void disable(int64_t now, const std::string& reason) {
         if (!enabled_) return;
         for (Foot& f : feet_) {
-            if (f.state == State::Driving) close_window(f, now, "assist off", nullptr);
+            if (f.state == State::Driving) {
+                if (mode_.continuous) ++f.stats.completed;   // OFF is mode 5's end
+                close_window(f, now, "assist off", nullptr);
+            }
             f.state = State::Off;
         }
         enabled_ = false;
@@ -272,7 +284,7 @@ public:
             for (const Ev& e : evs) {
                 f.cursor = e.count;
                 write(now, e.ns, f.name, "gait_" + e.label, "count " + std::to_string(e.count));
-                if (enabled_) on_gait_event(f, e.label, now);
+                if (enabled_ && !mode_.continuous) on_gait_event(f, e.label, now);
             }
 
             if (f.state != State::Driving) continue;
@@ -281,7 +293,7 @@ public:
                 abort_window(f, now, "emergency stop");
             } else if (!foot_ready(f.name, s, &why)) {
                 abort_window(f, now, why);
-            } else if (now - f.start_ns > max_on_ns_) {
+            } else if (!mode_.continuous && now - f.start_ns > max_on_ns_) {
                 ++f.stats.timeouts;
                 close_window(f, now, "timeout " + std::to_string(max_on_ns_ / 1000000) + " ms", nullptr);
             }
@@ -315,7 +327,9 @@ private:
             w = "drive stopped answering on CAN";
         } else if (!st.operation_enabled) {
             w = "drive not in Operation Enabled";
-        } else if (watchdog_.is_stale(imu, s.timestamp_ns)) {
+        } else if (!mode_.continuous && watchdog_.is_stale(imu, s.timestamp_ns)) {
+            // Mode 5 does not use the IMU to time anything, so a stale IMU
+            // does not stop its wheels (still logged and reported by the watchdog).
             w = "IMU stale / not received";
         }
         if (why) *why = w;
@@ -380,9 +394,13 @@ private:
     void abort_window(Foot& f, int64_t now, const std::string& why) {
         ++f.stats.aborted;
         cmd_.release_external_control(f.name);
-        f.state = State::Waiting;
+        // Mode 5 never restarts a stopped wheel by itself: it stays at 0 until
+        // assist OFF (start a new run to drive it again).
+        f.state = mode_.continuous ? State::Off : State::Waiting;
         write(now, 0, f.name, "drive_abort", why);
-        std::cout << "[assist] " << f.name << " window aborted: " << why << '\n' << std::flush;
+        std::cout << "[assist] " << f.name << " window aborted: " << why
+                  << (mode_.continuous ? " (wheel stays stopped; [Space] = OFF)" : "") << '\n'
+                  << std::flush;
     }
 
     void write(int64_t now, int64_t event_ns, const std::string& foot, const std::string& event,
@@ -521,10 +539,14 @@ RunResult run_trial(const Config& cfg, const Settings& st, const fs::path& tmp_l
                     if (assist.ready(pre, &why)) {
                         assist.enable(now);
                         res.assist_on_s = log_s(now);
-                        std::cout << "\n[demo] >>> 보조 ON  (t = " << fmt(res.assist_on_s, 1)
-                                  << " s). 다음 " << mode.start << "부터 " << mode.start << " -> "
-                                  << mode.end << " 구간에서 바퀴 구동. [Space] = OFF\n"
-                                  << std::flush;
+                        std::cout << "\n[demo] >>> 보조 ON  (t = " << fmt(res.assist_on_s, 1) << " s). ";
+                        if (mode.continuous) {
+                            std::cout << "지금부터 OFF까지 바퀴 계속 구동 (stance + swing). [Space] = OFF\n";
+                        } else {
+                            std::cout << "다음 " << mode.start << "부터 " << mode.start << " -> " << mode.end
+                                      << " 구간에서 바퀴 구동. [Space] = OFF\n";
+                        }
+                        std::cout << std::flush;
                     } else {
                         std::cout << "\n[demo] 아직 보조를 켤 수 없습니다: " << why << '\n' << std::flush;
                     }
@@ -580,10 +602,14 @@ RunResult run_trial(const Config& cfg, const Settings& st, const fs::path& tmp_l
             // --- periodic status line while assisting ---
             if (assist.enabled() && now - last_status_ns > 5000000000LL) {
                 last_status_ns = now;
-                std::cout << "[demo] t = " << fmt(log_s(now), 0) << " s | 보조 ON | 구동한 stance: L "
-                          << assist.stats(0).started << ", R " << assist.stats(1).started
-                          << " | [Space] = OFF\n"
-                          << std::flush;
+                std::cout << "[demo] t = " << fmt(log_s(now), 0) << " s | 보조 ON | ";
+                if (mode.continuous) {
+                    std::cout << "연속 구동 중 (모드 5)";
+                } else {
+                    std::cout << "구동한 stance: L " << assist.stats(0).started << ", R "
+                              << assist.stats(1).started;
+                }
+                std::cout << " | [Space] = OFF\n" << std::flush;
             }
 
             if (end_at > 0 && now >= end_at) {
@@ -628,12 +654,15 @@ void write_summary(const fs::path& path, const std::string& config_path, const C
        << (st.accel > 0 ? std::to_string(st.accel) + " (--accel)"
                         : std::to_string(cfg.profile_acceleration) + " (elmo_config)")
        << " counts/s^2\n"
-       << "max window length: " << st.max_on_ms << " ms\n"
+       << "max window length: "
+       << (m.continuous ? std::string("not used (continuous mode)") : std::to_string(st.max_on_ms) + " ms")
+       << "\n"
        << "log length: " << fmt(r.duration_s, 2) << " s\n"
        << "assist ON at: " << (r.assist_on_s >= 0 ? fmt(r.assist_on_s, 3) + " s" : "never") << "\n"
        << "assist OFF at: " << (r.assist_off_s >= 0 ? fmt(r.assist_off_s, 3) + " s" : "-") << "\n"
        << "run ended by: " << r.end_reason << "\n\n"
-       << "Per foot (windows = stances in which the wheel was driven):\n";
+       << (m.continuous ? "Per foot (one window from assist ON to OFF; IMU not required):\n"
+                        : "Per foot (windows = stances in which the wheel was driven):\n");
     for (int i = 0; i < 2; ++i) {
         const auto& s = r.stats[i];
         const double mean = s.on_n ? s.on_ms_sum / s.on_n : 0.0;
@@ -669,21 +698,28 @@ void move_file(const fs::path& from, const fs::path& to) {
     }
 }
 
-void save_run(const fs::path& log_dir, const std::string& default_name, const fs::path& tmp_log,
+// Files go to <day_dir>/<folder>/<prefix>_{log.csv,events.csv,summary.txt}, where
+// day_dir is <log dir>/<YYYY-MM-DD of the run>. Defaults: folder = HHMMSS_demo_mode..,
+// prefix = YYYYMMDD_HHMMSS_demo_mode.. (the date stays in the file names, so a
+// copied file still says when it was recorded). A typed folder name is also the
+// default file name.
+void save_run(const fs::path& day_dir, const std::string& default_folder,
+              const std::string& default_prefix, const fs::path& tmp_log,
               const fs::path& tmp_events, const fs::path& tmp_summary) {
     discard_pending_input();
     std::cout << "\n---------------- 로그 저장 ----------------\n"
-              << " 저장 위치: " << log_dir.string() << "/<폴더>/<파일이름>_log.csv, _events.csv, _summary.txt\n"
+              << " 저장 위치: " << day_dir.string() << "/<폴더>/<파일이름>_log.csv, _events.csv, _summary.txt\n"
               << " Enter = 기본값,  '-' = 저장하지 않고 버리기\n";
     bool input_closed = false;   // e.g. SSH dropped: save under default names, never prompt again
     int retry = 0;
     while (true) {
         std::string folder, prefix, ans;
+        const std::string suffix = retry > 0 ? "_" + std::to_string(retry) : std::string();
         if (input_closed) {
-            folder = default_name + (retry > 0 ? "_" + std::to_string(retry) : std::string());
-        } else if (!read_line(" 폴더 이름 [" + default_name + "]: ", folder)) {
+            folder.clear();   // defaults below
+        } else if (!read_line(" 폴더 이름 [" + default_folder + "]: ", folder)) {
             input_closed = true;
-            folder = default_name;
+            folder.clear();
             std::cout << " 입력이 끊겨 기본 이름으로 저장합니다.\n";
         } else if (folder == "-") {
             if (read_line(" 정말 이 실행의 로그를 버릴까요? (y/N): ", ans) && (ans == "y" || ans == "Y")) {
@@ -694,17 +730,17 @@ void save_run(const fs::path& log_dir, const std::string& default_name, const fs
                 return;
             }
             continue;
-        } else if (!read_line(" 파일 이름 [" + (folder.empty() ? default_name : folder) + "]: ", prefix)) {
+        } else if (!read_line(" 파일 이름 [" + (folder.empty() ? default_prefix : folder) + "]: ", prefix)) {
             input_closed = true;
             prefix.clear();
         }
-        if (folder.empty()) folder = default_name;
-        if (prefix.empty()) prefix = folder;
+        if (prefix.empty()) prefix = folder.empty() ? default_prefix + suffix : folder;
+        if (folder.empty()) folder = default_folder + suffix;
         if (!valid_name(folder) || !valid_name(prefix)) {
             std::cout << " 이름에 '/', '\\', 제어문자를 쓸 수 없고 '.'으로 시작할 수 없습니다. 다시 입력하세요.\n";
             continue;
         }
-        const fs::path dir = log_dir / folder;
+        const fs::path dir = day_dir / folder;
         const fs::path dst_log = dir / (prefix + "_log.csv");
         const fs::path dst_events = dir / (prefix + "_events.csv");
         const fs::path dst_summary = dir / (prefix + "_summary.txt");
@@ -748,12 +784,12 @@ void menu_mode(Settings& st) {
         std::cout << "  b) 돌아가기\n";
         std::string in;
         if (!read_line("선택> ", in) || in == "b" || in == "B") return;
-        if (in.size() == 1 && in[0] >= '1' && in[0] <= '4') {
+        if (in.size() == 1 && in[0] >= '1' && in[0] < '1' + kModeCount) {
             st.mode = in[0] - '0';
             std::cout << " 보조 모드 -> " << describe_mode(st.mode) << '\n';
             return;
         }
-        std::cout << " 1-4 또는 b를 입력하세요.\n";
+        std::cout << " 1-" << kModeCount << " 또는 b를 입력하세요.\n";
     }
 }
 
@@ -808,7 +844,7 @@ void menu_speed(Settings& st, double cpm) {
 }
 
 void print_usage() {
-    std::cout << "usage: motorized_shoes_demo_app [--config yaml] [--log-dir dir] [--mode 1-4]\n"
+    std::cout << "usage: motorized_shoes_demo_app [--config yaml] [--log-dir dir] [--mode 1-5]\n"
                  "         [--speed-pct pct | --speed m/s] [--direction anterior|posterior]\n"
                  "         [--max-on-ms ms] [--accel counts/s^2]\n";
 }
@@ -840,7 +876,7 @@ int main(int argc, char* argv[]) {
                 log_dir = next();
             } else if (a == "--mode") {
                 st.mode = std::stoi(next());
-                if (st.mode < 1 || st.mode > 4) throw std::invalid_argument("--mode must be 1-4");
+                if (st.mode < 1 || st.mode > kModeCount) throw std::invalid_argument("--mode must be 1-5");
             } else if (a == "--speed-pct") {
                 st.speed_m_s = kReferenceSpeed * std::stod(next()) / 100.0;
             } else if (a == "--speed") {
@@ -922,7 +958,12 @@ int main(int argc, char* argv[]) {
             std::string speed_tag = std::fabs(speed_pct(st) - std::round(speed_pct(st))) < 1e-6
                                         ? fmt(speed_pct(st), 0) + "pct"
                                         : fmt(st.speed_m_s, 3) + "mps";
-            const std::string default_name = ts + "_demo_mode" + std::to_string(st.mode) + "_" + speed_tag;
+            // ts = YYYYMMDD_HHMMSS -> logs/YYYY-MM-DD/HHMMSS_demo_mode<N>_<speed>/
+            const std::string run_tag = "_demo_mode" + std::to_string(st.mode) + "_" + speed_tag;
+            const std::string default_prefix = ts + run_tag;
+            const std::string default_folder = ts.substr(9) + run_tag;
+            const fs::path day_dir =
+                log_dir / (ts.substr(0, 4) + "-" + ts.substr(4, 2) + "-" + ts.substr(6, 2));
             try {
                 fs::create_directories(tmp_dir);
             } catch (const std::exception& e) {
@@ -945,7 +986,7 @@ int main(int argc, char* argv[]) {
             write_summary(tmp_summary, config_path, cfg, st, r, ts);
             std::cout << "\n[demo] 실행 종료: " << fmt(r.duration_s, 1) << " s 기록, 구동한 stance L "
                       << r.stats[0].started << " / R " << r.stats[1].started << '\n';
-            save_run(log_dir, default_name, tmp_log, tmp_events, tmp_summary);
+            save_run(day_dir, default_folder, default_prefix, tmp_log, tmp_events, tmp_summary);
             std::error_code ec;
             fs::remove(tmp_dir, ec);   // only if empty
         } else if (!in.empty()) {

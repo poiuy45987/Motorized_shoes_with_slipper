@@ -1,0 +1,38 @@
+time_s,event_time_s,foot,event,detail
+2.0030,2.0030,Right,gait_RESET,count 1
+2.0040,2.0040,Left,gait_RESET,count 1
+4.0120,4.0120,Right,gait_RESET,count 2
+4.0170,4.0170,Left,gait_RESET,count 2
+6.0200,6.0200,Right,gait_RESET,count 3
+6.0300,6.0300,Left,gait_RESET,count 3
+7.6710,,Both,assist_on,ON->OFF velocity 59970
+7.6710,,Left,drive_start,assist on
+7.6710,,Right,drive_start,assist on
+8.0380,8.0380,Right,gait_RESET,count 4
+8.0580,8.0580,Left,gait_RESET,count 4
+12.8190,12.8190,Left,gait_RESET,count 5
+12.8640,12.8640,Right,gait_RESET,count 5
+13.3300,13.2600,Right,gait_TO,count 6
+13.8130,13.8130,Right,gait_RESET,count 7
+14.8920,14.8920,Left,gait_RESET,count 6
+14.9530,14.9530,Right,gait_SWING,count 8
+15.0920,15.0920,Right,gait_HS,count 9
+15.2020,15.1630,Right,gait_FF,count 10
+15.5830,15.5830,Left,gait_SWING,count 7
+15.7030,15.7030,Left,gait_HS,count 8
+15.9530,15.9330,Left,gait_FF,count 9
+16.1220,16.1220,Right,gait_HO,count 11
+16.8850,16.8850,Left,gait_HO,count 10
+17.1010,17.1010,Right,gait_RESET,count 12
+17.3450,17.2650,Left,gait_TO,count 11
+17.5450,17.5450,Left,gait_RESET,count 12
+19.1090,19.1090,Right,gait_RESET,count 13
+19.5580,19.5580,Left,gait_RESET,count 13
+20.5980,20.5080,Right,gait_TO,count 14
+20.8880,20.8880,Right,gait_HS,count 15
+21.0470,21.0370,Right,gait_FF,count 16
+21.5710,21.5710,Left,gait_RESET,count 14
+22.0080,,Left,drive_stop,assist off after 14337 ms
+22.0080,,Right,drive_stop,assist off after 14337 ms
+22.0080,,Both,assist_off,assist off (space)
+22.2460,22.2460,Right,gait_HO,count 17
